@@ -33,8 +33,18 @@ by("entry").onsubmit=async e=>{
 };
 async function spaces(preferred) {
   const state=await api("spaces"); user=state.user;
-  by("profile").textContent=user.name; by("servers").replaceChildren();
-  for(const space of state.spaces) by("servers").add(new Option(space.name,space.id));
+  by("profile").textContent=user.name;
+  by("myAvatar").textContent=initials(user.name);
+  by("serverList").replaceChildren();
+  for(const space of state.spaces){
+    const button=el("button",initials(space.name));
+    button.className="serverButton";
+    button.title=space.name;
+    button.setAttribute("aria-label",space.name);
+    button.dataset.id=space.id;
+    button.onclick=run(()=>space.id===sid ? undefined : selectSpace(space.id));
+    by("serverList").append(button);
+  }
   await selectSpace(preferred || state.spaces[0]?.id);
 }
 async function selectSpace(id) {
@@ -42,10 +52,42 @@ async function selectSpace(id) {
   version++; sid=id; rid=null; lastNav=lastChat=null; channels=[];
   by("channels").replaceChildren(); by("history").replaceChildren(); by("invite").hidden=!id;
   by("composer").hidden=true; by("add").hidden=true;
-  if(id){by("servers").value=id; await refresh();}
-  else {by("title").textContent="Своя компания";by("history").append(el("p","Создай свой сервер или введи код приглашения друга."));}
+  let name="Рация";
+  for(const button of by("serverList").children){
+    const selected=Number(button.dataset.id)===id;
+    button.setAttribute("aria-current",String(selected));
+    if(selected)name=button.title;
+  }
+  by("spaceName").textContent=name;
+  if(id) await refresh();
+  else {
+    by("title").textContent="Главная";
+    const welcome=emptyState("Своя компания","Создай сервер для друзей или войди по приглашению.","≈");
+    const actions=el("div","");actions.className="row";
+    for(const [id,label] of [["create","Создать сервер"],["join","Ввести код"]]){
+      const button=el("button",label);button.onclick=()=>by(id).click();
+      if(id==="create")button.className="primary";
+      actions.append(button);
+    }
+    welcome.append(actions);by("history").append(welcome);
+  }
 }
-by("servers").onchange=run(e=>selectSpace(Number(e.target.value)));
+function initials(name){
+  const parts=name.trim().split(/\s+/);
+  return (Array.from(parts[0])[0]+(parts.length>1 ? Array.from(parts[parts.length-1])[0] : "")).toLocaleUpperCase("ru");
+}
+function emptyState(title,description,mark){
+  const block=el("div","");block.className="empty";
+  const icon=el("span",mark);icon.className="emptyMark";icon.setAttribute("aria-hidden","true");
+  block.append(icon,el("h2",title),el("p",description));
+  return block;
+}
+function toggleChannels(open){
+  document.body.classList.toggle("showNav",open);
+  by("menu").setAttribute("aria-expanded",String(open));
+}
+by("menu").onclick=()=>toggleChannels(!document.body.classList.contains("showNav"));
+document.querySelector("main").addEventListener("click",e=>{if(!by("menu").contains(e.target))toggleChannels(false);});
 by("create").onclick=()=>ask("Название сервера",async name=>{const s=await api("create",{name});return ()=>spaces(s.id);});
 by("join").onclick=()=>ask("Код приглашения",async invite=>{const s=await api("join",{invite:parseInvite(invite).join});return ()=>spaces(s.id);});
 by("invite").onclick=run(async()=>{const {invite}=await api("invite");const url=new URL("/",location.origin);url.hash=new URLSearchParams({join:invite});const value=desktop ? invite : url.href;try{await navigator.clipboard.writeText(value);notify(desktop ? "Код приглашения скопирован." : "Ссылка приглашения скопирована.");}catch{notify(value);}});
@@ -58,7 +100,8 @@ function draw(state) {
   channels=state.rooms;
   const current=channels.find(r=>r.id===rid);
   by("composer").hidden=!current; by("add").hidden=user.id!==state.owner;
-  by("title").textContent=current ? "# "+current.name : "Каналы";
+  by("title").textContent=current ? current.name : "Каналы";
+  if(current)by("message").placeholder="Написать в #"+current.name;
   const navKey=JSON.stringify([channels,state.people,rid,voice]);
   if(navKey!==lastNav){
     lastNav=navKey; const nav=by("channels");nav.replaceChildren();
@@ -67,7 +110,7 @@ function draw(state) {
       for(const c of channels.filter(r=>r.kind===kind)){
         const b=el("button",(kind==="text"?"# ":"◖ ")+c.name);nav.append(b);
         if(c.id===rid || c.id===voice)b.className="active";
-        b.onclick=run(async()=>{if(kind==="voice")await connect(c);else{rid=c.id;version++;await refresh();}});
+        b.onclick=run(async()=>{toggleChannels(false);if(kind==="voice")await connect(c);else{rid=c.id;version++;await refresh();}});
         if(kind==="voice") for(const p of state.people.filter(p=>p.rid===c.id))nav.append(el("small","● "+p.name+" "));
       }
     }
@@ -77,9 +120,17 @@ function draw(state) {
     const h=by("history"),atBottom=lastChat===null || h.scrollHeight-h.scrollTop-h.clientHeight<80;
     h.replaceChildren();lastChat=chatKey;
     for(const m of state.messages){
-      const a=el("article","");a.append(el("b",m.name),el("time",new Date(m.stamp*1000).toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit"})),el("p",m.body));h.append(a);
+      const a=el("article","");
+      const avatar=el("span",initials(m.name));avatar.className="avatar";
+      avatar.setAttribute("aria-hidden","true");
+      const body=el("div","");
+      const sent=new Date(m.stamp*1000);
+      const time=el("time",sent.toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit"}));
+      time.dateTime=sent.toISOString();time.title=sent.toLocaleString("ru");
+      body.append(el("b",m.name),time,el("p",m.body));
+      a.append(avatar,body);h.append(a);
     }
-    if(!state.messages.length)h.append(el("p","В этом канале пока нет сообщений."));
+    if(!state.messages.length && current)h.append(emptyState("# "+current.name,"Здесь пока тихо. Напиши первое сообщение.","#"));
     if(atBottom)h.scrollTop=h.scrollHeight;
   }
 }
@@ -188,5 +239,32 @@ async function start(){
     return enter;
   },false,false);
   by("inviteField").hidden=Boolean(invited || invitation.get("access"));
+}
+// A fixed panorama gives the server banner and sign-in dialog the same radio mast.
+for(const canvas of document.querySelectorAll(".landscape")){
+  canvas.width=720;canvas.height=240;
+  const ctx=canvas.getContext("2d");
+  const sky=ctx.createLinearGradient(0,0,0,240);
+  sky.addColorStop(0,"#504764");sky.addColorStop(.7,"#b87f83");sky.addColorStop(1,"#ecab83");
+  ctx.fillStyle=sky;ctx.fillRect(0,0,720,240);
+  ctx.fillStyle="#ffc597";ctx.beginPath();ctx.arc(490,119,36,0,2*Math.PI);ctx.fill();
+  function ridge(points,color){
+    ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(0,240);
+    for(const [x,y] of points)ctx.lineTo(x,y);
+    ctx.lineTo(720,240);ctx.closePath();ctx.fill();
+  }
+  ridge([[0,143],[75,119],[170,149],[259,107],[374,155],[490,127],[548,96],[648,132],[720,108]],"#796277");
+  ridge([[0,172],[80,146],[197,181],[285,154],[366,172],[509,132],[570,135],[637,155],[720,128]],"#4e465f");
+  ctx.strokeStyle="#353545";ctx.lineWidth=3;
+  ctx.beginPath();ctx.moveTo(534,145);ctx.lineTo(548,58);ctx.lineTo(562,145);
+  ctx.moveTo(542,100);ctx.lineTo(557,122);ctx.lineTo(537,128);ctx.moveTo(548,58);ctx.lineTo(548,42);ctx.stroke();
+  ctx.fillStyle="#ffd7a8";ctx.beginPath();ctx.arc(548,41,3,0,2*Math.PI);ctx.fill();
+  ctx.strokeStyle="#ffcaa877";ctx.lineWidth=2;
+  for(const radius of [12,22,32]){
+    for(const angle of [0,Math.PI]){
+      ctx.beginPath();ctx.arc(548,42,radius,angle-.69,angle+.69);ctx.stroke();
+    }
+  }
+  ridge([[0,178],[47,170],[96,181],[160,179],[233,195],[350,185],[450,164],[540,166],[622,138],[720,157]],"#333342");
 }
 run(start)();setInterval(run(refresh),1100);

@@ -1,4 +1,37 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#202c40"><title>Рация</title><link rel="stylesheet" href="style.css"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.png"></head>
-<body><aside><header><img src="icon.png" width="44" height="44" alt=""><h1>Рация</h1></header><label>Сервер<select id="servers" aria-label="Текущий сервер"></select></label><div class="row"><button id="create">Создать</button><button id="join">По коду</button></div><button id="invite" hidden>Скопировать приглашение</button><nav id="channels"></nav><button id="add" hidden>Добавить канал</button><footer id="profile"></footer></aside>
-<main><header><h2 id="title">Своя компания</h2></header><section id="media"></section><section id="history"></section><p id="notice" role="status"></p><form id="composer" hidden><input id="message" maxlength="2000" placeholder="Сообщение в канал" aria-label="Сообщение"><button>Отправить</button></form><section id="controls" hidden><b id="callName"></b><button id="mute">Выключить микрофон</button><button id="share">Показать экран</button><button id="leave">Выйти из звонка</button></section></main>
-<dialog id="dialog"><form id="entry"><h2 id="promptTitle"></h2><input id="value" required autocomplete="off" aria-labelledby="promptTitle"><label id="inviteField" hidden>Код или ссылка приглашения<input id="inviteInput" autocomplete="off" placeholder="Вставь приглашение друга"></label><select id="kind" aria-label="Тип канала" hidden><option value="text">Текстовый канал</option><option value="voice">Голосовой канал</option></select><div class="row"><button type="button" id="cancel">Отмена</button><button>Продолжить</button></div><p id="error" role="alert"></p></form></dialog><script type="module" src="app.js"></script></body></html>
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#21212a"><title>Рация</title>
+  <link rel="stylesheet" href="style.css"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.png">
+</head>
+<body>
+  <nav class="rail" aria-label="Серверы">
+    <img class="brand" src="icon.png" alt="Рация" title="Рация">
+    <div id="serverList"></div>
+    <button id="create" class="railAction" aria-label="Создать" title="Создать сервер">+</button>
+    <button id="join" class="railAction" aria-label="По коду" title="Войти по коду">↗</button>
+  </nav>
+  <aside class="sidebar">
+    <div class="banner"><canvas class="landscape" aria-hidden="true"></canvas><h1 id="spaceName">Рация</h1></div>
+    <button id="invite" hidden>Пригласить друзей</button>
+    <nav id="channels" aria-label="Каналы"></nav>
+    <button id="add" hidden>＋ Добавить канал</button>
+    <footer><span class="avatar" id="myAvatar">Р</span><span id="profile">Рация</span></footer>
+  </aside>
+  <main>
+    <header><button id="menu" aria-label="Каналы" aria-expanded="false">☰</button><span class="hash" aria-hidden="true">#</span><h2 id="title">Главная</h2></header>
+    <section id="controls" hidden><strong id="callName"></strong><div><button id="mute">Выключить микрофон</button><button id="share">Показать экран</button><button id="leave">Выйти из звонка</button></div></section>
+    <section id="media"></section><section id="history" aria-label="История сообщений"></section>
+    <p id="notice" role="status"></p>
+    <form id="composer" hidden><input id="message" maxlength="2000" placeholder="Написать сообщение" aria-label="Сообщение"><button title="Отправить" aria-label="Отправить">➤</button></form>
+  </main>
+  <dialog id="dialog" aria-labelledby="promptTitle"><form id="entry">
+    <div class="dialogArt"><canvas class="landscape" aria-hidden="true"></canvas><span>Рация</span></div>
+    <div class="fields"><h2 id="promptTitle"></h2><input id="value" required autocomplete="off" aria-labelledby="promptTitle">
+    <label id="inviteField" hidden>Код или ссылка приглашения<input id="inviteInput" autocomplete="off" placeholder="Вставь приглашение друга"></label>
+    <select id="kind" aria-label="Тип канала" hidden><option value="text">Текстовый канал</option><option value="voice">Голосовой канал</option></select>
+    <p id="error" role="alert"></p><div class="row"><button type="button" id="cancel">Отмена</button><button class="primary">Продолжить</button></div></div>
+  </form></dialog>
+  <script type="module" src="app.js"></script>
+</body></html>

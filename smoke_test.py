@@ -26,7 +26,8 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as pw:
         for page in (a,b):
             page.add_init_script("""window.pcs=[];window.RTCPeerConnection=class extends RTCPeerConnection {constructor(...a){super(...a);pcs.push(this)}}""")
         name(a,"Лена");name(b,"Иван");submit(a,"Создать","Друзья")
-        code=a.evaluate("""async()=> (await (await fetch('/api/invite',{method:'POST',headers:{Authorization:'Bearer '+localStorage.radioToken},body:JSON.stringify({sid:+document.querySelector('#servers').value})})).json()).invite""")
+        a.locator("#invite").wait_for()
+        code=a.evaluate("""async()=> (await (await fetch('/api/invite',{method:'POST',headers:{Authorization:'Bearer '+localStorage.radioToken},body:JSON.stringify({sid:+document.querySelector('.serverButton[aria-current=true]').dataset.id})})).json()).invite""")
         submit(b,"По коду",code)
         a.locator("#message").fill("Проверка связи");a.locator("#composer button").click()
         b.locator("#history").get_by_text("Проверка связи").wait_for()
