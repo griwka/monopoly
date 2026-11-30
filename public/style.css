@@ -75,3 +75,17 @@ dialog::backdrop{background:#111119c9}
 [hidden]{display:none!important}
 @media(max-width:650px){body{grid-template-columns:52px minmax(0,1fr)}.sidebar{display:none}body.showNav .sidebar{display:flex;position:fixed;inset:0 auto 0 52px;width:min(250px,75vw);z-index:2;box-shadow:8px 0 30px #1118}.rail button,.brand{width:36px;height:36px}#menu{display:block}main>header{padding:0 12px}.serverButton[aria-current=true]:before{left:-7px}.empty{padding-bottom:8px}}
 @media(prefers-reduced-motion:reduce){*{transition:none}}
+footer #soundSettings{margin-left:auto;font-size:20px;padding:3px 9px}
+#controls{background:#252e2c;align-items:center;padding:14px 20px}
+#controls button[aria-pressed=true]{background:#704d3e;color:#fff0db;box-shadow:inset 0 0 0 1px #c78b69}
+#controls #share[aria-pressed=true]{background:#2b5b48;color:#e6fff1}
+#controls #callPeople{flex-basis:100%;display:flex;gap:8px}
+.person{display:flex;align-items:center;gap:9px;padding:5px 10px 5px 5px;border:1px solid #4c5351;border-radius:10px;background:#2e3534;min-width:90px}
+.person i{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:#45454c;color:white;font-style:normal;font-weight:650}
+.person[data-speaking=true]{border-color:#74c59f}.person[data-speaking=true] i{box-shadow:inset 0 0 0 2px #80dfaa}
+.person small{display:block;color:#c5d2cd;font-size:11px}
+#casting{display:flex;align-items:center;gap:12px;width:100%;margin:0;font-size:13px;color:#b5e5c9}
+#preview{width:120px;height:68px;object-fit:contain;background:#141817;margin:0;border-radius:6px}
+.settingsHead{display:flex;align-items:center;justify-content:space-between}.settingsHead button{font-size:20px}
+#soundDialog .toggle{display:flex;align-items:center;gap:10px;color:var(--text);font-size:14px}
+#soundDialog input,#soundDialog progress{accent-color:var(--accent)}#level{width:100%;height:8px}#soundMessage{font-size:13px;color:#ffd7ad}

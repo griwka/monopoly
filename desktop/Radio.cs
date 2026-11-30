@@ -19,7 +19,7 @@ internal class RadioWindow : Form {
     WebView2 view;
     readonly X509Certificate2 root;
     readonly Dictionary<string,string> mime = new Dictionary<string,string> {
-        {"index.html","text/html; charset=utf-8"},{"app.js","text/javascript; charset=utf-8"},
+        {"sound.js","text/javascript; charset=utf-8"},{"index.html","text/html; charset=utf-8"},{"app.js","text/javascript; charset=utf-8"},
         {"style.css","text/css"},{"manifest.json","application/json"},{"icon.png","image/png"}
     };
     static Stream Resource(string name) { return Assembly.GetExecutingAssembly().GetManifestResourceStream(name); }

@@ -1,3 +1,4 @@
+import {openMic, meter, applyOutput, setupSound} from "./sound.js";
 const by = id => document.getElementById(id);
 const el = (tag, text) => Object.assign(document.createElement(tag), {textContent:text});
 const notify = text => { by("notice").textContent = text; };
@@ -142,27 +143,81 @@ async function refresh(){
     if(at!==version)return;
     if(!rid)rid=state.rooms.find(c=>c.kind==="text")?.id;
     draw(state);
-    if(voice)await synchronize(state);
+    if(voice){showPeople(state.people);await synchronize(state);}
   }finally{polling=false;}
 }
+let deaf=false,localMeter=null;
+const callCards=new Map();
+function localStatus(){return {muted:!mic?.getAudioTracks()[0]?.enabled,deaf,sharing:Boolean(screen)};}
+function publishStatus(){
+  const state=localStatus();
+  by("mute").setAttribute("aria-pressed",state.muted);
+  by("deafen").setAttribute("aria-pressed",deaf);
+  by("deafen").textContent=deaf?"Включить звук":"Выключить звук";
+  by("share").setAttribute("aria-pressed",state.sharing);
+  for(const p of peers.values())if(p.channel?.readyState==="open")p.channel.send(JSON.stringify(state));
+}
+function statusChannel(p,channel){
+  p.channel=channel;channel.onopen=publishStatus;
+  channel.onmessage=e=>{
+    try{const flags=JSON.parse(e.data);p.flags={muted:flags.muted===true,deaf:flags.deaf===true,sharing:flags.sharing===true};}catch{}
+  };
+}
+function showPeople(people){
+  const members=people.filter(p=>p.rid===voice);
+  for(const [id,card] of callCards)if(!members.some(p=>p.id===id)){card.remove();callCards.delete(id);}
+  for(const p of members){
+    if(callCards.has(p.id))continue;
+    const card=el("span","");card.className="person";
+    const info=el("span",p.name+(p.id===user.id?" · вы":""));info.append(el("small",""));
+    card.append(el("i",initials(p.name)),info);by("callPeople").append(card);callCards.set(p.id,card);
+  }
+}
+setInterval(()=>{
+  for(const [id,card] of callCards){
+    const own=id===user.id,p=peers.get(id),flags=own?localStatus():p?.flags||{};
+    const level=(own?localMeter:p?.meter)?.level()||0;
+    const speaking=!flags.muted && level>.055;
+    card.dataset.speaking=speaking;
+    const labels=[flags.muted?"Микрофон выкл.":speaking?"Говорит":"В канале"];
+    if(flags.deaf)labels.push("Звук выкл.");if(flags.sharing)labels.push("Показывает экран");
+    const label=card.querySelector("small"),text=labels.join(" · ");if(label.textContent!==text)label.textContent=text;
+  }
+},100);
+async function routeOutput(){
+  await Promise.all([...by("media").querySelectorAll("audio")].map(n=>applyOutput(n,deaf)));
+}
+setupSound({
+  getMic:()=>mic,
+  async changeMic(){
+    const previous=mic, next=await openMic();
+    if(mic!==previous || !voice){next.getTracks().forEach(t=>t.stop());return;}
+    next.getAudioTracks()[0].enabled=previous.getAudioTracks()[0].enabled;
+    mic=next;
+    try{await replace();}catch(e){mic=previous;next.getTracks().forEach(t=>t.stop());await replace();throw e;}
+    localMeter?.close();localMeter=meter(next);previous.getTracks().forEach(t=>t.stop());
+  },
+  updateOutput:routeOutput
+});
+by("deafen").onclick=run(async()=>{deaf=!deaf;publishStatus();await routeOutput();});
 function dispose(id){
   const p=peers.get(id);if(!p)return;
-  p.pc.close();for(const node of p.nodes)node.remove();peers.delete(id);
+  p.meter?.close();p.pc.close();for(const node of p.nodes)node.remove();peers.delete(id);
 }
 async function leave(){
   const old=sid;voice=null;version++;
   for(const id of peers.keys())dispose(id);
   for(const stream of [screen,mic])stream?.getTracks().forEach(t=>t.stop());
-  screen=mic=null;by("controls").hidden=true;
+  localMeter?.close();localMeter=null;showPeople([]);by("preview").srcObject=null;by("casting").hidden=true;screen=mic=null;by("controls").hidden=true;
   await api("voice",{sid:old,rid:null});
 }
 async function connect(c){
   if(voice===c.id)return;
   if(!navigator.mediaDevices)throw Error("Для звонка открой приложение через HTTPS или localhost.");
   if(voice)await leave();
-  const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:false});
+  const stream=await openMic();
   try{ice=(await api("voice",{rid:c.id})).iceServers;}catch(e){stream.getTracks().forEach(t=>t.stop());throw e;}
-  mic=stream;voice=c.id;version++;notify("");by("controls").hidden=false;by("callName").textContent=c.name;
+  mic=stream;localMeter=meter(mic);voice=c.id;publishStatus();version++;notify("");by("controls").hidden=false;by("callName").textContent=c.name;
   by("mute").textContent="Выключить микрофон";by("share").textContent="Показать экран";
   await refresh();
 }
@@ -171,28 +226,49 @@ async function replace(){
   for(const p of peers.values())await Promise.all(p.slots.map((s,i)=>s.sender.replaceTrack(tracks()[i]||null)));
 }
 by("leave").onclick=run(leave);
-by("mute").onclick=()=>{const t=mic.getAudioTracks()[0];t.enabled=!t.enabled;by("mute").textContent=t.enabled?"Выключить микрофон":"Включить микрофон";};
-async function stopShare(){screen?.getTracks().forEach(t=>t.stop());screen=null;await replace();by("share").textContent="Показать экран";}
-by("share").onclick=run(async()=>{
-  if(screen){await stopShare();return;}
-  const stream=await navigator.mediaDevices.getDisplayMedia({video:{width:{ideal:1280,max:1280},height:{ideal:720,max:720},frameRate:{ideal:20,max:25}},audio:true,systemAudio:"include",selfBrowserSurface:"exclude"});
-  if(!voice){stream.getTracks().forEach(t=>t.stop());return;}
-  screen=stream;screen.getVideoTracks()[0].onended=run(stopShare);await replace();
-  by("share").textContent="Остановить показ";
-  notify(screen.getAudioTracks().length?"":"Экран передаётся без звука. Для звука игры выбери весь экран и включи системный звук.");
-});
+by("mute").onclick=()=>{const t=mic.getAudioTracks()[0];t.enabled=!t.enabled;by("mute").textContent=t.enabled?"Выключить микрофон":"Включить микрофон";publishStatus();};
+async function stopShare(){
+  const old=screen;screen=null;
+  old?.getTracks().forEach(t=>t.stop());by("casting").hidden=true;by("preview").srcObject=null;
+  by("share").textContent="Показать экран";publishStatus();await replace();
+}
+async function pickScreen(){
+  const call=mic;
+  let stream;
+  try{
+    stream=await navigator.mediaDevices.getDisplayMedia({video:{displaySurface:"monitor",width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30,max:30}},audio:true,systemAudio:"include",monitorTypeSurfaces:"include",surfaceSwitching:"include"});
+  }catch(e){if(e.name==="NotAllowedError"){notify("Выбор источника отменён или доступ запрещён.");return;}throw e;}
+  if(!voice || mic!==call){stream.getTracks().forEach(t=>t.stop());return;}
+  const old=screen;screen=stream;
+  try{await replace();}catch(e){screen=old;stream.getTracks().forEach(t=>t.stop());await replace();throw e;}
+  old?.getTracks().forEach(t=>t.stop());
+  const video=stream.getVideoTracks()[0];
+  video.onended=run(()=>screen===stream && stopShare());
+  by("casting").hidden=false;by("preview").srcObject=new MediaStream([video]);
+  by("sourceName").textContent="Вы показываете: "+video.label+(stream.getAudioTracks().length?" · со звуком":" · без звука");
+  by("share").textContent="Остановить показ";publishStatus();notify("");
+}
+by("share").onclick=run(()=>screen?stopShare():pickScreen());
+by("switchScreen").onclick=run(pickScreen);
 async function makePeer(other,self){
   const pc=new RTCPeerConnection({iceServers:ice});
   const p={pc,slots:[],nodes:[],pending:[],session:other.session};
   peers.set(other.id,p);
   const signal=payload=>api("signal",{peer:other.id,source:self.session,target:other.session,payload});
   p.signal=signal;
+  if(user.id<other.id)statusChannel(p,pc.createDataChannel("voice-status"));
+  else pc.ondatachannel=e=>statusChannel(p,e.channel);
   pc.onicecandidate=e=>{if(e.candidate)run(()=>signal({candidate:e.candidate}))();};
   pc.onconnectionstatechange=()=>{if(pc.connectionState==="failed")notify("Прямое соединение не удалось. Проверьте доступность TURN и переподключитесь к каналу.");};
   pc.ontrack=e=>{
     const t=e.track,node=document.createElement(t.kind==="video"?"video":"audio");
     node.autoplay=true;node.playsInline=true;node.controls=t.kind==="video";node.title=other.name;
-    node.srcObject=new MediaStream([t]);p.nodes.push(node);by("media").append(node);
+    node.srcObject=new MediaStream([t]);
+    if(t.kind==="audio"){
+      run(()=>applyOutput(node,deaf))();
+      if(e.transceiver===pc.getTransceivers()[0]){p.meter?.close();p.meter=meter(node.srcObject);}
+    }
+    p.nodes.push(node);by("media").append(node);
     if(t.kind==="video"){
       node.hidden=t.muted;
       t.onmute=()=>node.hidden=true;t.onunmute=()=>node.hidden=false;

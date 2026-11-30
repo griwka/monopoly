@@ -1,4 +1,4 @@
-﻿$ErrorActionPreference = 'Stop'
+$ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 $cache = Join-Path $PSScriptRoot 'packages'
 $sdk = Join-Path $cache 'webview2-1.0.4370.26'
@@ -13,8 +13,14 @@ New-Item -Force -ItemType Directory $out | Out-Null
 $core = "$sdk/lib/net462/Microsoft.Web.WebView2.Core.dll"
 $forms = "$sdk/lib/net462/Microsoft.Web.WebView2.WinForms.dll"
 $assets = Get-ChildItem ../public -File | ForEach-Object { "/resource:$($_.FullName),ui.$($_.Name)" }
-& "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /target:winexe /platform:x64 /codepage:65001 "/out:$out/Radio.exe" "/r:$core" "/r:$forms" /r:System.Windows.Forms.dll /r:System.Drawing.dll /resource:server-root.crt,radio.root @assets Radio.cs
+& "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /win32manifest:Radio.manifest /target:winexe /platform:x64 /codepage:65001 "/out:$out/Radio.exe" "/r:$core" "/r:$forms" /r:System.Windows.Forms.dll /r:System.Drawing.dll /resource:server-root.crt,radio.root @assets Radio.cs
 if ($LASTEXITCODE) { throw 'Compilation failed' }
-Copy-Item $core,$forms,"$sdk/runtimes/win-x64/native/WebView2Loader.dll" $out -Force
+foreach ($file in @($core,$forms,"$sdk/runtimes/win-x64/native/WebView2Loader.dll")) {
+    $target = Join-Path $out ([IO.Path]::GetFileName($file))
+    if (!(Test-Path -LiteralPath $target) -or (Get-FileHash $file).Hash -ne (Get-FileHash $target).Hash) {
+        Copy-Item -LiteralPath $file -Destination $target -Force
+    }
+}
 Copy-Item "$sdk/LICENSE.txt","$sdk/NOTICE.txt" $out -Force
-Compress-Archive -Path "$out/Radio.exe","$out/*.dll","$out/LICENSE.txt","$out/NOTICE.txt" -DestinationPath '../dist/Radio-Windows-x64.zip' -Force
+Compress-Archive -Path "$out/Radio.exe",$core,$forms,"$sdk/runtimes/win-x64/native/WebView2Loader.dll","$sdk/LICENSE.txt","$sdk/NOTICE.txt" -DestinationPath '../dist/Radio-Windows-x64.zip' -Force
+

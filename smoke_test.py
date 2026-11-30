@@ -12,7 +12,7 @@ def submit(page, button, value):
     page.get_by_role("button",name=button,exact=True).click()
     page.locator("#value").fill(value)
     page.get_by_text("Продолжить",exact=True).click()
-    page.locator("dialog").wait_for(state="hidden")
+    page.locator("#dialog").wait_for(state="hidden")
 
 url="http://127.0.0.1:18765"
 with tempfile.TemporaryDirectory() as d, sync_playwright() as pw:
@@ -34,10 +34,22 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as pw:
         for page in (a,b):page.get_by_role("button",name="◖ Игровая").click()
         for page in (a,b):page.wait_for_function("pcs.some(p=>p.connectionState==='connected')",timeout=20000)
         a.get_by_text("Выключить микрофон",exact=True).click()
+        b.locator("#callPeople").get_by_text("Микрофон выкл.",exact=True).wait_for()
+        a.locator("#deafen").click()
+        assert a.locator("#media audio").evaluate_all("nodes => nodes.every(n=>n.muted)")
+        a.locator("#deafen").click()
+        a.locator("#soundSettings").click()
+        a.locator("#noise").uncheck()
+        a.wait_for_function("localStorage.radioSound && JSON.parse(localStorage.radioSound).noise===false")
+        a.locator("#micTest").click()
+        a.get_by_text("Завершить проверку",exact=True).wait_for()
+        a.locator("#closeSound").click()
         a.get_by_text("Включить микрофон",exact=True).click()
         # Use synthetic video and audio to verify transport independently of the OS picker.
         a.evaluate("""() => {navigator.mediaDevices.getDisplayMedia=async()=>{const c=document.createElement('canvas');c.width=320;c.height=180;const ctx=c.getContext('2d');setInterval(()=>ctx.fillRect(0,0,300,180),50);const s=c.captureStream(15);const ac=new AudioContext();const osc=ac.createOscillator(),dst=ac.createMediaStreamDestination();osc.connect(dst);osc.start();await ac.resume();s.addTrack(dst.stream.getAudioTracks()[0]);return s;}}""")
         a.locator("#share").click()
+        a.locator("#casting").wait_for()
+        b.locator("#callPeople").get_by_text("Показывает экран",exact=False).wait_for()
         b.wait_for_function("""async()=>{const pc=pcs[0],r=await pc.getStats();const rx=[...r.values()].filter(s=>s.type==='inbound-rtp' && s.bytesReceived>0);return rx.some(s=>s.kind==='video' && s.framesDecoded>0) && rx.filter(s=>s.kind==='audio').length===2;}""",timeout=20000)
         a.locator("#share").click();a.locator("#leave").click()
         b.wait_for_function("pcs[0].connectionState==='closed'")
@@ -45,3 +57,4 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as pw:
         print("Two Edge clients: chat, invitation, WebRTC voice, synthetic screen video and audio, mute, leave, reload OK")
         browser.close()
     finally: server.terminate();server.wait()
+
