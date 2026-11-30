@@ -46,11 +46,21 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as pw:
         a.locator("#closeSound").click()
         a.get_by_text("Включить микрофон",exact=True).click()
         # Use synthetic video and audio to verify transport independently of the OS picker.
-        a.evaluate("""() => {navigator.mediaDevices.getDisplayMedia=async()=>{const c=document.createElement('canvas');c.width=320;c.height=180;const ctx=c.getContext('2d');setInterval(()=>ctx.fillRect(0,0,300,180),50);const s=c.captureStream(15);const ac=new AudioContext();const osc=ac.createOscillator(),dst=ac.createMediaStreamDestination();osc.connect(dst);osc.start();await ac.resume();s.addTrack(dst.stream.getAudioTracks()[0]);return s;}}""")
+        a.evaluate("""() => {navigator.mediaDevices.getDisplayMedia=async()=>{const c=document.createElement('canvas');c.width=2560;c.height=1440;const ctx=c.getContext('2d');let x=0;setInterval(()=>{ctx.clearRect(x,0,100,100);x=(x+13)%2400;ctx.fillRect(x,0,100,100);},16);const s=c.captureStream(60);const ac=new AudioContext();const osc=ac.createOscillator(),dst=ac.createMediaStreamDestination();osc.connect(dst);osc.start();await ac.resume();s.addTrack(dst.stream.getAudioTracks()[0]);return s;}}""")
+        a.locator("#quality").select_option("qhd")
         a.locator("#share").click()
         a.locator("#casting").wait_for()
         a.locator("#quality").select_option("smooth")
         a.wait_for_function("pcs[0].getSenders().find(s=>s.track?.kind==='video').getParameters().encodings[0].maxBitrate===6000000")
+        a.locator("#quality").select_option("qhd")
+        a.wait_for_function("""()=>{const s=pcs[0].getSenders().find(s=>s.track?.kind==='video');const e=s.getParameters().encodings[0];return e.maxBitrate===16000000 && e.maxFramerate===60;}""")
+        b.wait_for_function("document.querySelector('#media video')?.videoWidth>0",timeout=30000)
+        measured=b.locator("#media video").evaluate("""async video=>{
+          const frames=video.getVideoPlaybackQuality().totalVideoFrames,start=performance.now();
+          await new Promise(resolve=>setTimeout(resolve,3000));
+          return {width:video.videoWidth,height:video.videoHeight,fps:Math.round(1000*(video.getVideoPlaybackQuality().totalVideoFrames-frames)/(performance.now()-start))};
+        }""")
+        print("QHD playback sample:",measured)
         a.locator("#quality").select_option("low")
         a.wait_for_function("pcs[0].getSenders().find(s=>s.track?.kind==='video').getParameters().encodings[0].maxFramerate===20")
         b.locator("#callPeople").get_by_text("Показывает экран",exact=False).wait_for()
@@ -61,4 +71,5 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as pw:
         print("Two Edge clients: chat, invitation, WebRTC voice, synthetic screen video and audio, mute, leave, reload OK")
         browser.close()
     finally: server.terminate();server.wait()
+
 

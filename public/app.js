@@ -225,7 +225,8 @@ const presets={
   low:{width:854,height:480,fps:20,mbps:1},
   normal:{width:1280,height:720,fps:30,mbps:2.5},
   high:{width:1920,height:1080,fps:30,mbps:4},
-  smooth:{width:1920,height:1080,fps:60,mbps:6}
+  smooth:{width:1920,height:1080,fps:60,mbps:6},
+  qhd:{width:2560,height:1440,fps:60,mbps:16}
 };
 const quality=by("quality");
 for(const [key,preset] of Object.entries(presets)){
@@ -242,6 +243,7 @@ async function limitSender(peer){
   const params=sender.getParameters();
   if(!params.encodings?.length)return;
   const {mbps,fps}=presets[quality.value];
+  params.degradationPreference=quality.value==="qhd"?"maintain-resolution":"balanced";
   for(const encoding of params.encodings){encoding.maxBitrate=mbps*1000000;encoding.maxFramerate=fps;}
   await sender.setParameters(params);
 }
