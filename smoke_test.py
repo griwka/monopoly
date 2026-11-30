@@ -49,8 +49,8 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d, sync_playwrig
             from desktop.test_client import launch_client
             unpack=Path(d)/"unpacked"
             with zipfile.ZipFile("dist/Radio-Windows-x64.zip") as archive:archive.extractall(unpack)
-            a=launch_client(pw,stack,Path("dist/Radio/Radio.exe"),Path(d)/"first",25081,url)
-            b=launch_client(pw,stack,unpack/"Radio.exe",Path(d)/"second",25082,url)
+            a=launch_client(pw,stack,Path("dist/Pereklik/Pereklik.exe"),Path(d)/"first",25081,url)
+            b=launch_client(pw,stack,unpack/"Pereklik.exe",Path(d)/"second",25082,url)
         else:
             browser=pw.chromium.launch(channel="msedge",headless=True,args=["--mute-audio","--use-fake-ui-for-media-stream","--use-fake-device-for-media-stream","--autoplay-policy=no-user-gesture-required"])
             stack.callback(browser.close)

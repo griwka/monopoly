@@ -1,4 +1,4 @@
-﻿$ErrorActionPreference = 'Stop'
+$ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 $cache = Join-Path $PSScriptRoot 'packages'
 $sdk = Join-Path $cache 'webview2-1.0.4370.26'
@@ -8,12 +8,12 @@ if (!(Test-Path "$sdk/lib/net462/Microsoft.Web.WebView2.Core.dll")) {
     Invoke-WebRequest 'https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/1.0.4370.26/microsoft.web.webview2.1.0.4370.26.nupkg' -OutFile $zip -UseBasicParsing
     Expand-Archive $zip $sdk -Force
 }
-$out = Join-Path $PSScriptRoot '../dist/Radio'
+$out = Join-Path $PSScriptRoot '../dist/Pereklik'
 New-Item -Force -ItemType Directory $out | Out-Null
 $core = "$sdk/lib/net462/Microsoft.Web.WebView2.Core.dll"
 $forms = "$sdk/lib/net462/Microsoft.Web.WebView2.WinForms.dll"
 $assets = Get-ChildItem ../public -File | ForEach-Object { "/resource:$($_.FullName),ui.$($_.Name)" }
-& "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /win32icon:Radio.ico /win32manifest:Radio.manifest /target:winexe /platform:x64 /codepage:65001 "/out:$out/Radio.exe" "/r:$core" "/r:$forms" /r:System.Windows.Forms.dll /r:System.Drawing.dll /resource:server-root.crt,radio.root @assets Radio.cs
+& "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /win32icon:Radio.ico /win32manifest:Radio.manifest /target:winexe /platform:x64 /codepage:65001 "/out:$out/Pereklik.exe" "/r:$core" "/r:$forms" /r:System.Windows.Forms.dll /r:System.Drawing.dll /resource:server-root.crt,radio.root @assets Radio.cs
 if ($LASTEXITCODE) { throw 'Compilation failed' }
 foreach ($file in @($core,$forms,"$sdk/runtimes/win-x64/native/WebView2Loader.dll")) {
     $target = Join-Path $out ([IO.Path]::GetFileName($file))
@@ -23,5 +23,5 @@ foreach ($file in @($core,$forms,"$sdk/runtimes/win-x64/native/WebView2Loader.dl
 }
 Copy-Item "$sdk/LICENSE.txt","$sdk/NOTICE.txt" $out -Force
 Copy-Item ../public/noise-license.txt $out -Force
-Compress-Archive -Path "$out/Radio.exe",$core,$forms,"$sdk/runtimes/win-x64/native/WebView2Loader.dll","$sdk/LICENSE.txt","$sdk/NOTICE.txt","$out/noise-license.txt" -DestinationPath '../dist/Radio-Windows-x64.zip' -Force
+Compress-Archive -Path "$out/Pereklik.exe",$core,$forms,"$sdk/runtimes/win-x64/native/WebView2Loader.dll","$sdk/LICENSE.txt","$sdk/NOTICE.txt","$out/noise-license.txt" -DestinationPath '../dist/Radio-Windows-x64.zip' -Force
 

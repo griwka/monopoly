@@ -64,17 +64,18 @@ async function selectSpace(id) {
   version++; sid=id; rid=null; lastNav=lastChat=null; channels=[];
   by("channels").replaceChildren(); by("history").replaceChildren(); by("invite").hidden=!id;
   by("composer").hidden=true; by("manage").hidden=by("add").hidden=true;
-  let name="Рация";
+  let name="Переклик";
   for(const button of by("serverList").children){
     const selected=Number(button.dataset.id)===id;
     button.setAttribute("aria-current",String(selected));
     if(selected)name=button.title;
   }
   by("spaceName").textContent=name;
+  by("brandName").hidden=!id;
   if(id) await refresh();
   else {
     by("title").textContent="Главная";
-    const welcome=emptyState("Своя компания","Создай сервер для друзей или войди по приглашению.","≈");
+    const welcome=emptyState("Собери своих","Создай сервер для своей команды или введи приглашение друга.","");
     const actions=el("div","");actions.className="row";
     for(const [id,label] of [["create","Создать сервер"],["join","Ввести код"]]){
       const button=el("button",label);button.onclick=()=>by(id).click();
@@ -90,7 +91,8 @@ function initials(name){
 }
 function emptyState(title,description,mark){
   const block=el("div","");block.className="empty";
-  const icon=el("span",mark);icon.className="emptyMark";icon.setAttribute("aria-hidden","true");
+  const icon=el(mark?"span":"img",mark);icon.className="emptyMark";icon.setAttribute("aria-hidden","true");
+  if(!mark){icon.src="icon.png";icon.alt="";}
   block.append(icon,el("h2",title),el("p",description));
   return block;
 }
@@ -192,9 +194,17 @@ function draw(state) {
   const chatKey=JSON.stringify([rid,state.messages]);
   if(chatKey!==lastChat){
     const h=by("history"),atBottom=lastChat===null || h.scrollHeight-h.scrollTop-h.clientHeight<80;
-    h.replaceChildren();lastChat=chatKey;
+    const sameRoom=h.dataset.room===String(rid);
+    if(!sameRoom)h.replaceChildren();
+    const existing=new Map([...h.querySelectorAll("article")].map(node=>[Number(node.dataset.mid),node]));
+    const lastId=existing.size?Math.max(...existing.keys()):0;
+    const roomWasOpen=sameRoom && lastChat!==null;
+    h.querySelector(".empty")?.remove();h.dataset.room=rid;lastChat=chatKey;
     for(const m of state.messages){
+      if(existing.delete(m.id))continue;
       const a=el("article","");
+      a.dataset.mid=m.id;
+      if(roomWasOpen && m.id>lastId)a.className="arrived";
       const avatar=el("span",initials(m.name));avatar.className="avatar";
       avatar.setAttribute("aria-hidden","true");
       const body=el("div","");
@@ -204,6 +214,7 @@ function draw(state) {
       body.append(el("b",m.name),time,m.filename?attachment(m):el("p",m.body));
       a.append(avatar,body);h.append(a);
     }
+    for(const obsolete of existing.values())obsolete.remove();
     if(!state.messages.length && current)h.append(emptyState("# "+current.name,"Здесь пока тихо. Напиши первое сообщение.","#"));
     if(atBottom)h.scrollTop=h.scrollHeight;
   }
@@ -290,6 +301,7 @@ async function showCallCode(id,name){
 by("closeVerify").onclick=()=>by("verifyDialog").close();
 function showPeople(people){
   const members=people.filter(p=>p.rid===voice);
+  by("callSize").textContent=String(members.length);
   for(const [id,card] of callCards)if(!members.some(p=>p.id===id)){card.remove();callCards.delete(id);}
   for(const p of members){
     if(callCards.has(p.id))continue;
@@ -317,6 +329,7 @@ setInterval(()=>{
     const level=(own?localMeter:p?.meter)?.level()||0;
     const speaking=!flags.muted && level>.055;
     card.dataset.speaking=speaking;
+    card.style.setProperty("--voice-level",speaking?Math.min(1,level*1.6).toFixed(2):"0");
     const labels=[flags.muted?"Микрофон выкл.":speaking?"Говорит":"В канале"];
     if(flags.deaf)labels.push("Звук выкл.");if(flags.sharing)labels.push("Показывает экран");
     const label=card.querySelector("small"),text=labels.join(" · ");if(label.textContent!==text)label.textContent=text;
@@ -525,31 +538,35 @@ async function start(){
   },false,false);
   by("inviteField").hidden=Boolean(invited || invitation.get("access"));
 }
-// A fixed panorama gives the server banner and sign-in dialog the same radio mast.
+// The two stations use the same call-and-response colours as the app icon.
 for(const canvas of document.querySelectorAll(".landscape")){
-  canvas.width=720;canvas.height=240;
-  const ctx=canvas.getContext("2d");
-  const sky=ctx.createLinearGradient(0,0,0,240);
-  sky.addColorStop(0,"#504764");sky.addColorStop(.7,"#b87f83");sky.addColorStop(1,"#ecab83");
+  canvas.width=1440;canvas.height=480;
+  const ctx=canvas.getContext("2d");ctx.scale(2,2);
+  const sky=ctx.createLinearGradient(0,240,720,0);
+  sky.addColorStop(0,"#102633");sky.addColorStop(.58,"#214458");sky.addColorStop(1,"#356478");
   ctx.fillStyle=sky;ctx.fillRect(0,0,720,240);
-  ctx.fillStyle="#ffc597";ctx.beginPath();ctx.arc(490,119,36,0,2*Math.PI);ctx.fill();
-  function ridge(points,color){
-    ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(0,240);
-    for(const [x,y] of points)ctx.lineTo(x,y);
-    ctx.lineTo(720,240);ctx.closePath();ctx.fill();
-  }
-  ridge([[0,143],[75,119],[170,149],[259,107],[374,155],[490,127],[548,96],[648,132],[720,108]],"#796277");
-  ridge([[0,172],[80,146],[197,181],[285,154],[366,172],[509,132],[570,135],[637,155],[720,128]],"#4e465f");
-  ctx.strokeStyle="#353545";ctx.lineWidth=3;
-  ctx.beginPath();ctx.moveTo(534,145);ctx.lineTo(548,58);ctx.lineTo(562,145);
-  ctx.moveTo(542,100);ctx.lineTo(557,122);ctx.lineTo(537,128);ctx.moveTo(548,58);ctx.lineTo(548,42);ctx.stroke();
-  ctx.fillStyle="#ffd7a8";ctx.beginPath();ctx.arc(548,41,3,0,2*Math.PI);ctx.fill();
-  ctx.strokeStyle="#ffcaa877";ctx.lineWidth=2;
-  for(const radius of [12,22,32]){
-    for(const angle of [0,Math.PI]){
-      ctx.beginPath();ctx.arc(548,42,radius,angle-.69,angle+.69);ctx.stroke();
+  function contours(x,y,angle,color){
+    ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+    for(let i=1;i<=14;i++){
+      const radius=9+i*15;
+      ctx.beginPath();
+      for(let j=0;j<=180;j++){
+        const a=j*Math.PI/90;
+        const r=radius*(1+.11*Math.sin(3*a+.6)+.06*Math.cos(5*a+radius/140));
+        const px=Math.cos(a)*r*1.65,py=Math.sin(a)*r*.74;
+        if(!j)ctx.moveTo(px,py);else ctx.lineTo(px,py);
+      }
+      ctx.closePath();ctx.strokeStyle=color;ctx.lineWidth=i%4===0?2.8:1.55;ctx.stroke();
     }
+    ctx.restore();
   }
-  ridge([[0,178],[47,170],[96,181],[160,179],[233,195],[350,185],[450,164],[540,166],[622,138],[720,157]],"#333342");
+  contours(154,270,-.32,"#acd8d637");contours(610,40,-.48,"#c4e0df58");
+  ctx.beginPath();ctx.setLineDash([6,8]);ctx.strokeStyle="#dbe5d3ab";ctx.lineWidth=2;
+  ctx.moveTo(420,156);ctx.bezierCurveTo(476,155,506,64,589,61);ctx.stroke();ctx.setLineDash([]);
+  for(const [x,y,color] of [[420,156,"#8be1dc"],[589,61,"#ffba79"]]){
+    ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.arc(x,y,13,0,Math.PI*2);ctx.stroke();
+    ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fill();
+  }
 }
 run(start)();setInterval(run(refresh),1100);
