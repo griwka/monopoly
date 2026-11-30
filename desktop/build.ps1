@@ -1,4 +1,4 @@
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 $cache = Join-Path $PSScriptRoot 'packages'
 $sdk = Join-Path $cache 'webview2-1.0.4370.26'
@@ -22,5 +22,6 @@ foreach ($file in @($core,$forms,"$sdk/runtimes/win-x64/native/WebView2Loader.dl
     }
 }
 Copy-Item "$sdk/LICENSE.txt","$sdk/NOTICE.txt" $out -Force
-Compress-Archive -Path "$out/Radio.exe",$core,$forms,"$sdk/runtimes/win-x64/native/WebView2Loader.dll","$sdk/LICENSE.txt","$sdk/NOTICE.txt" -DestinationPath '../dist/Radio-Windows-x64.zip' -Force
+Copy-Item ../public/noise-license.txt $out -Force
+Compress-Archive -Path "$out/Radio.exe",$core,$forms,"$sdk/runtimes/win-x64/native/WebView2Loader.dll","$sdk/LICENSE.txt","$sdk/NOTICE.txt","$out/noise-license.txt" -DestinationPath '../dist/Radio-Windows-x64.zip' -Force
 

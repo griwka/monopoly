@@ -27,6 +27,7 @@ def initialize():
         CREATE TABLE IF NOT EXISTS members(uid INTEGER,sid INTEGER,PRIMARY KEY(uid,sid));
         CREATE TABLE IF NOT EXISTS rooms(id INTEGER PRIMARY KEY,sid INTEGER,name TEXT,kind TEXT);
         CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY,rid INTEGER,uid INTEGER,body TEXT,stamp INTEGER);
+        CREATE TABLE IF NOT EXISTS attachments(mid INTEGER PRIMARY KEY,name TEXT NOT NULL,bytes INTEGER NOT NULL,content BLOB NOT NULL);
         CREATE INDEX IF NOT EXISTS chat ON messages(rid,id);
         """)
 
@@ -82,6 +83,16 @@ def dispatch(db, action, data, token):
         return any(r["id"] == rid and r["kind"] == kind for r in rooms)
     if action == "invite":
         return {"invite":space["invite"]}
+    if action in ("rename_space","rename_room","rotate_invite"):
+        check(space["owner"] == uid,"Настройки доступны владельцу")
+        if action == "rename_space":
+            db.execute("UPDATE spaces SET name=? WHERE id=?", (field(data,"name",50),sid))
+        elif action == "rename_room":
+            cur=db.execute("UPDATE rooms SET name=? WHERE id=? AND sid=?", (field(data,"name",50),data.get("rid"),sid))
+            check(cur.rowcount,"Канал не найден")
+        else:
+            db.execute("UPDATE spaces SET invite=? WHERE id=?", (secrets.token_urlsafe(16),sid))
+        return {}
     if action == "room":
         check(space["owner"] == uid,"Каналы добавляет владелец")
         kind = data.get("kind")
@@ -114,9 +125,24 @@ def dispatch(db, action, data, token):
         peer = data.get("peer")
         check(same(peer) and calls[peer]["session"] == data.get("target") and calls[uid]["session"] == data.get("source"),"Участник отключился")
         queue = signals.setdefault(peer,[])
-        check(len(queue)<100,"Очередь соединения заполнена")
+        check(len(queue)<1024 and sum(item["peer"]==uid for item in queue)<128,"Очередь соединения заполнена")
         queue.append(dict(peer=uid,source=calls[uid]["session"],payload=data["payload"]))
         return {}
+    if action == "upload":
+        check(room(rid,"text"),"Нет такого чата")
+        name=field(data,"name",200)
+        raw=base64.b64decode(field(data,"content",11200000),validate=True)
+        check(0 < len(raw) <= 8*1024*1024,"Доступны файлы от 1 байта до 8 МиБ")
+        used=db.execute("SELECT COALESCE(SUM(bytes),0) FROM attachments").fetchone()[0]
+        check(used+len(raw)<=512*1024*1024,"Хранилище вложений заполнено")
+        mid=db.execute("INSERT INTO messages(rid,uid,body,stamp) VALUES(?,?,?,?)",(rid,uid,"Файл: "+name,int(time.time()))).lastrowid
+        db.execute("INSERT INTO attachments VALUES(?,?,?,?)",(mid,name,len(raw),raw))
+        return {}
+    if action == "download":
+        check(room(rid,"text"),"Нет доступа к чату")
+        item=db.execute("SELECT a.content FROM attachments a JOIN messages m ON m.id=a.mid WHERE mid=? AND m.rid=?",(data.get("mid"),rid)).fetchone()
+        check(item,"Файл не найден")
+        return {"content":base64.b64encode(item["content"]).decode("ascii")}
     if action == "send":
         check(room(rid,"text"),"Нет такого чата")
         db.execute("INSERT INTO messages(rid,uid,body,stamp) VALUES(?,?,?,?)",(rid,uid,field(data,"text",2000),int(time.time())))
@@ -126,8 +152,8 @@ def dispatch(db, action, data, token):
         calls[uid]["seen"] = now
     messages = []
     if room(rid,"text"):
-        messages = list(map(dict,db.execute("""SELECT m.id,u.name,m.body,m.stamp FROM messages m JOIN users u ON u.id=m.uid WHERE rid=? ORDER BY m.id DESC LIMIT 100""",(rid,))))[::-1]
-    return dict(rooms=rooms,owner=space["owner"],messages=messages,people=[{k:v for k,v in c.items() if k!="seen"} for c in calls.values() if c["sid"]==sid],signals=signals.pop(uid,[]) if uid in calls and calls[uid]["sid"]==sid else [])
+        messages = list(map(dict,db.execute("""SELECT m.id,u.name,m.body,m.stamp,a.name AS filename,a.bytes FROM messages m JOIN users u ON u.id=m.uid LEFT JOIN attachments a ON a.mid=m.id WHERE rid=? ORDER BY m.id DESC LIMIT 100""",(rid,))))[::-1]
+    return dict(spaceName=space["name"],rooms=rooms,owner=space["owner"],messages=messages,people=[{k:v for k,v in c.items() if k!="seen"} for c in calls.values() if c["sid"]==sid],signals=signals.pop(uid,[]) if uid in calls and calls[uid]["sid"]==sid else [])
 
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self,*args,**kw):
@@ -136,7 +162,8 @@ class Handler(SimpleHTTPRequestHandler):
         try:
             check(self.path.startswith("/api/"),"Неизвестный адрес")
             size = int(self.headers.get("Content-Length","0"))
-            check(0<size<=65536,"Размер запроса")
+            limit=11210000 if self.path=="/api/upload" else 65536
+            check(0<size<=limit,"Размер запроса")
             data = json.loads(self.rfile.read(size))
             check(isinstance(data,dict),"Нужен объект")
             with lock, closing(sqlite3.connect(DB)) as db, db:
@@ -159,8 +186,11 @@ class Handler(SimpleHTTPRequestHandler):
         if self.command != "POST":
             super().log_message(fmt,*args)
 
+class RadioServer(ThreadingHTTPServer):
+    request_queue_size = 64
+
 if __name__ == "__main__":
     initialize()
-    server = ThreadingHTTPServer((os.getenv("SQUAD_HOST","127.0.0.1"),int(os.getenv("SQUAD_PORT","8765"))),Handler)
+    server = RadioServer((os.getenv("SQUAD_HOST","127.0.0.1"),int(os.getenv("SQUAD_PORT","8765"))),Handler)
     print("Squad Radio http://%s:%s" % server.server_address,flush=True)
     server.serve_forever()

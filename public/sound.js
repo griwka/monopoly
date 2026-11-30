@@ -1,14 +1,40 @@
+import {RnnoiseWorkletNode} from "./noise-nodes.js";
 const by=id=>document.getElementById(id);
-const defaults={inputDevice:"",outputDevice:"",noise:true,echo:true,gain:true,volume:85};
+const defaults={inputDevice:"",outputDevice:"",noise:true,echo:true,gain:true,volume:85,inputLevel:100};
 let stored;
 try {stored=JSON.parse(localStorage.radioSound||"{}");}catch{stored={};}
 export const settings={...defaults,...stored};
 const save=()=>localStorage.radioSound=JSON.stringify(settings);
 
+const graphs=new Map();
+let model;
+export function closeStream(stream){
+  const graph=graphs.get(stream);
+  if(graph){
+    graph.raw.getTracks().forEach(t=>t.stop());graph.filter?.destroy();
+    graph.ctx.close().catch(()=>{});graphs.delete(stream);
+  }
+  stream?.getTracks().forEach(t=>t.stop());
+}
 export async function openMic(){
-  const audio={echoCancellation:settings.echo,noiseSuppression:settings.noise,autoGainControl:settings.gain};
+  const audio={echoCancellation:settings.echo,noiseSuppression:false,autoGainControl:settings.gain};
   if(settings.inputDevice)audio.deviceId={exact:settings.inputDevice};
-  return navigator.mediaDevices.getUserMedia({audio});
+  const raw=await navigator.mediaDevices.getUserMedia({audio});
+  let ctx,filter;
+  try{
+    ctx=new AudioContext({sampleRate:48000});await ctx.resume();
+    let node=ctx.createMediaStreamSource(raw);
+    if(settings.noise){
+      await ctx.audioWorklet.addModule("./rnnoise-worklet.js");
+      model??=fetch("./rnnoise.wasm").then(r=>{if(!r.ok)throw Error("Не удалось загрузить RNNoise");return r.arrayBuffer();});
+      filter=new RnnoiseWorkletNode(ctx,{maxChannels:1,wasmBinary:await model});
+      filter.channelCount=1;filter.channelCountMode="explicit";node.connect(filter);node=filter;
+    }
+    const gain=ctx.createGain(),out=ctx.createMediaStreamDestination();gain.gain.value=settings.inputLevel/100;
+    node.connect(gain);gain.connect(out);graphs.set(out.stream,{ctx,raw,filter,gain});
+    return out.stream;
+  }catch(e){model=null;raw.getTracks().forEach(t=>t.stop());filter?.destroy();if(ctx)await ctx.close();throw e;}
+
 }
 export function meter(stream){
   const ctx=new AudioContext(), source=ctx.createMediaStreamSource(stream), analyser=ctx.createAnalyser();
@@ -20,7 +46,7 @@ export function meter(stream){
   };
 }
 export async function applyOutput(node,silent){
-  node.muted=silent;node.volume=settings.volume/100;
+  node.muted=silent;node.volume=settings.volume/100 * Number(localStorage.getItem("radioMix."+node.dataset.peer)??100)/100;
   if(node.setSinkId && node.sinkId!==settings.outputDevice)await node.setSinkId(settings.outputDevice);
 }
 export function setupSound({getMic,changeMic,updateOutput}){
@@ -39,12 +65,12 @@ export function setupSound({getMic,changeMic,updateOutput}){
   }
   function stop(){
     epoch++;testing=false;clearInterval(timer);monitor?.close();monitor=null;
-    if(ownStream)stream?.getTracks().forEach(t=>t.stop());
+    if(ownStream)closeStream(stream);
     stream=null;ownStream=false;by("level").value=0;by("micTest").textContent="Проверить микрофон";
   }
   async function test(){
     stop();const gen=epoch;const existing=getMic();const next=existing || await openMic();
-    if(gen!==epoch || !dialog.open){if(!existing)next.getTracks().forEach(t=>t.stop());return;}
+    if(gen!==epoch || !dialog.open){if(!existing)closeStream(next);return;}
     stream=next;ownStream=!existing;monitor=meter(stream);testing=true;
     timer=setInterval(()=>by("level").value=monitor.level(),80);
     by("micTest").textContent="Завершить проверку";await list();
@@ -52,7 +78,7 @@ export function setupSound({getMic,changeMic,updateOutput}){
   const safe=fn=>async()=>{try{status.textContent="";await fn();}catch(e){status.textContent=e.message;}};
   by("soundSettings").onclick=safe(async()=>{
     dialog.showModal();for(const key of ["noise","echo","gain"])by(key).checked=settings[key];
-    by("volume").value=settings.volume;await list();
+    by("inputLevel").value=settings.inputLevel;by("volume").value=settings.volume;await list();
     if(!getMic())status.textContent="Проверка микрофона откроет список доступных устройств.";
   });
   by("testOutput").onclick=safe(async()=>{
@@ -75,10 +101,11 @@ export function setupSound({getMic,changeMic,updateOutput}){
     const field=by(key);
     field.onchange=safe(async()=>{
       const previous=settings[key], again=testing;
-      settings[key]=field.type==="checkbox"?field.checked:key==="volume"?Number(field.value):field.value;
+      settings[key]=field.type==="checkbox"?field.checked:field.type==="range"?Number(field.value):field.value;
       const output=key==="volume" || key==="outputDevice";
       try{
-        if(output)await updateOutput();
+        if(key==="inputLevel"){for(const graph of graphs.values())graph.gain.gain.value=settings.inputLevel/100;}
+        else if(output)await updateOutput();
         else {stop();if(getMic())await changeMic();if(again)await test();}
         save();
       }catch(e){

@@ -89,3 +89,5 @@ footer #soundSettings{margin-left:auto;font-size:20px;padding:3px 9px}
 .settingsHead{display:flex;align-items:center;justify-content:space-between}.settingsHead button{font-size:20px}
 #soundDialog .toggle{display:flex;align-items:center;gap:10px;color:var(--text);font-size:14px}
 #soundDialog input,#soundDialog progress{accent-color:var(--accent)}#level{width:100%;height:8px}#soundMessage{font-size:13px;color:#ffd7ad}
+input[type=range]{width:100%;margin:0;padding:0;border:0;box-sizing:border-box;cursor:pointer}.person label{display:block;color:var(--muted);font-size:11px}.person input{display:block;max-width:145px;accent-color:var(--accent)}
+.chatPhoto{display:block;max-width:min(100%,520px);max-height:300px;object-fit:contain}.paperclip{position:relative;cursor:pointer;padding:7px;color:var(--accent);font-size:20px}.paperclip input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}#manage{margin:8px 10px 0}article a{color:var(--accent)}

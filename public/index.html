@@ -16,7 +16,7 @@
     <div class="banner"><canvas class="landscape" aria-hidden="true"></canvas><h1 id="spaceName">Рация</h1></div>
     <button id="invite" hidden>Пригласить друзей</button>
     <nav id="channels" aria-label="Каналы"></nav>
-    <button id="add" hidden>＋ Добавить канал</button>
+    <button id="manage" hidden>Настройки сервера</button><button id="add" hidden>＋ Добавить канал</button>
     <footer><span class="avatar" id="myAvatar">Р</span><span id="profile">Рация</span><button id="soundSettings" aria-label="Настройки звука" title="Настройки звука">⚙</button></footer>
   </aside>
   <main>
@@ -26,16 +26,23 @@
     </section>
     <section id="media"></section><section id="history" aria-label="История сообщений"></section>
     <p id="notice" role="status"></p>
-    <form id="composer" hidden><input id="message" maxlength="2000" placeholder="Написать сообщение" aria-label="Сообщение"><button title="Отправить" aria-label="Отправить">➤</button></form>
+    <form id="composer" hidden><label class="paperclip" title="Прикрепить файл">＋<input id="file" type="file" aria-label="Прикрепить файл"></label><input id="message" maxlength="2000" placeholder="Написать сообщение" aria-label="Сообщение"><button title="Отправить" aria-label="Отправить">➤</button></form>
   </main>
+  <dialog id="manageDialog"><form id="management" class="fields">
+    <div class="settingsHead"><h2>Настройки сервера</h2><button type="button" id="closeManage">Закрыть</button></div>
+    <label>Название сервера<input id="serverName" maxlength="50" required></label><button>Сохранить название</button>
+    <label>Канал<select id="editRoom"></select></label><label>Название канала<input id="roomName" maxlength="50"></label>
+    <button id="saveRoom" type="button">Переименовать канал</button>
+    <button id="rotate" type="button">Заменить код приглашения</button><p id="managed" role="status"></p>
+  </form></dialog>
   <dialog id="soundDialog" aria-labelledby="soundTitle"><div class="fields">
     <div class="settingsHead"><h2 id="soundTitle">Голос и звук</h2><button id="closeSound" aria-label="Закрыть">×</button></div>
     <label>Микрофон<select id="inputDevice"></select></label>
-    <button id="micTest">Проверить микрофон</button><progress id="level" max="1" value="0" aria-label="Уровень микрофона"></progress>
+    <label>Усиление микрофона (0–200%)<input id="inputLevel" type="range" min="0" max="200"></label><button id="micTest">Проверить микрофон</button><progress id="level" max="1" value="0" aria-label="Уровень микрофона"></progress>
     <label>Наушники или динамики<select id="outputDevice"></select></label>
     <button id="testOutput">Проверить наушники</button>
     <label>Громкость собеседников и трансляций<input type="range" id="volume" min="0" max="100"></label>
-    <label class="toggle"><input type="checkbox" id="noise">Шумоподавление</label>
+    <label class="toggle"><input type="checkbox" id="noise">Шумоподавление RNNoise</label>
     <label class="toggle"><input type="checkbox" id="echo">Подавление эха</label>
     <label class="toggle"><input type="checkbox" id="gain">Автоматическая громкость микрофона</label>
     <p id="soundMessage" role="status"></p></div></dialog>

@@ -14,6 +14,24 @@ def submit(page, button, value):
     page.get_by_text("Продолжить",exact=True).click()
     page.locator("#dialog").wait_for(state="hidden")
 
+def five_clients(browser,a,b,code):
+    pages=[a,b]
+    for i in range(3):
+        pg=browser.new_page();name(pg,"Участник "+str(i));submit(pg,"По коду",code);pages.append(pg)
+    for pg in pages:pg.get_by_role("button",name="◖ Игровая").click()
+    for pg in pages:pg.wait_for_function("document.querySelectorAll('#media audio').length===8",timeout=30000)
+    for pg in pages:
+        pg.evaluate("""()=>{navigator.mediaDevices.getDisplayMedia=async()=>{const c=document.createElement('canvas');c.width=1280;c.height=720;window.fixtureCanvas=c;const x=c.getContext('2d');let n=0;setInterval(()=>{x.fillStyle=n++%2?'#224477':'#224488';x.fillRect(0,0,1280,720);},50);return c.captureStream(20);}}""")
+        pg.locator("#share").click()
+    for i in range(6):
+        time.sleep(2)
+        result=[pg.evaluate("""()=>[document.querySelector('#notice').textContent,[...document.querySelectorAll('#media video')].map(v=>[v.videoWidth,v.getVideoPlaybackQuality().totalVideoFrames])]""") for pg in pages]
+
+        if all(len(r)==4 and all(w and f>2 for w,f in r) for _,r in result):break
+    else:raise RuntimeError(str(result))
+    print('Five clients each received four simultaneous screen streams')
+    return
+
 url="http://127.0.0.1:18765"
 with tempfile.TemporaryDirectory() as d, sync_playwright() as pw:
     server=subprocess.Popen(["python","server.py"],env={**os.environ,"SQUAD_DB":str(Path(d)/"test.db"),"SQUAD_PORT":"18765","SQUAD_ICE":"[]"},stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
@@ -29,12 +47,27 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as pw:
         a.locator("#invite").wait_for()
         code=a.evaluate("""async()=> (await (await fetch('/api/invite',{method:'POST',headers:{Authorization:'Bearer '+localStorage.radioToken},body:JSON.stringify({sid:+document.querySelector('.serverButton[aria-current=true]').dataset.id})})).json()).invite""")
         submit(b,"По коду",code)
+        if "--five" in __import__("sys").argv:
+            five_clients(browser,a,b,code)
+            browser.close()
+            raise SystemExit(0)
+        a.locator("#manage").click();a.locator("#serverName").fill("Друзья онлайн")
+        a.get_by_role("button",name="Сохранить название").click();a.get_by_text("Название сохранено.").wait_for()
+        a.locator("#closeManage").click()
+        photo=Path(__file__).parent/"public"/"icon.png"
+        a.locator("#file").set_input_files(photo)
+        b.get_by_role("button",name="Открыть фото",exact=False).click()
+        b.wait_for_function("document.querySelector('.chatPhoto')?.naturalWidth>0")
+        with b.expect_download() as downloaded:b.get_by_role("button",name="Сохранить icon.png").click()
+        assert downloaded.value.path().read_bytes()==photo.read_bytes()
         a.locator("#message").fill("Проверка связи");a.locator("#composer button").click()
         b.locator("#history").get_by_text("Проверка связи").wait_for()
         for page in (a,b):page.get_by_role("button",name="◖ Игровая").click()
         for page in (a,b):page.wait_for_function("pcs.some(p=>p.connectionState==='connected')",timeout=20000)
         a.get_by_text("Выключить микрофон",exact=True).click()
         b.locator("#callPeople").get_by_text("Микрофон выкл.",exact=True).wait_for()
+        slider=a.locator("#callPeople input[type=range]").first
+        slider.fill("35");a.wait_for_function("Array.from(document.querySelectorAll('#media audio')).some(n=>Math.abs(n.volume-.85*.35)<.001)")
         a.locator("#deafen").click()
         assert a.locator("#media audio").evaluate_all("nodes => nodes.every(n=>n.muted)")
         a.locator("#deafen").click()

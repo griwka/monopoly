@@ -1,4 +1,4 @@
-import {openMic, meter, applyOutput, setupSound} from "./sound.js";
+import {closeStream,openMic, meter, applyOutput, setupSound} from "./sound.js";
 const by = id => document.getElementById(id);
 const el = (tag, text) => Object.assign(document.createElement(tag), {textContent:text});
 const notify = text => { by("notice").textContent = text; };
@@ -52,7 +52,7 @@ async function selectSpace(id) {
   if(voice) await leave();
   version++; sid=id; rid=null; lastNav=lastChat=null; channels=[];
   by("channels").replaceChildren(); by("history").replaceChildren(); by("invite").hidden=!id;
-  by("composer").hidden=true; by("add").hidden=true;
+  by("composer").hidden=true; by("manage").hidden=by("add").hidden=true;
   let name="Рация";
   for(const button of by("serverList").children){
     const selected=Number(button.dataset.id)===id;
@@ -93,14 +93,64 @@ by("create").onclick=()=>ask("Название сервера",async name=>{cons
 by("join").onclick=()=>ask("Код приглашения",async invite=>{const s=await api("join",{invite:parseInvite(invite).join});return ()=>spaces(s.id);});
 by("invite").onclick=run(async()=>{const {invite}=await api("invite");const url=new URL("/",location.origin);url.hash=new URLSearchParams({join:invite});const value=desktop ? invite : url.href;try{await navigator.clipboard.writeText(value);notify(desktop ? "Код приглашения скопирован." : "Ссылка приглашения скопирована.");}catch{notify(value);}});
 by("add").onclick=()=>ask("Название канала",async name=>{await api("room",{name,kind:by("kind").value});return refresh;},true);
+by("manage").onclick=()=>{
+  by("serverName").value=by("spaceName").textContent;by("editRoom").replaceChildren(...channels.map(c=>new Option(c.name,c.id)));
+  by("editRoom").onchange();by("managed").textContent="";by("manageDialog").showModal();
+};
+by("editRoom").onchange=()=>by("roomName").value=by("editRoom").selectedOptions[0]?.text||"";
+by("closeManage").onclick=()=>by("manageDialog").close();
+function manage(fn){return async e=>{e.preventDefault();try{await fn();}catch(err){by("managed").textContent=err.message;}};}
+by("management").onsubmit=manage(async()=>{
+  const name=by("serverName").value.trim();await api("rename_space",{name});
+  by("spaceName").textContent=name;const b=by("serverList").querySelector('[aria-current=true]');
+  b.title=name;b.setAttribute("aria-label",name);b.textContent=initials(name);by("managed").textContent="Название сохранено.";
+});
+by("saveRoom").onclick=manage(async()=>{
+  const name=by("roomName").value.trim();await api("rename_room",{rid:Number(by("editRoom").value),name});
+  by("editRoom").selectedOptions[0].text=name;await refresh();by("managed").textContent="Канал переименован.";
+});
+by("rotate").onclick=manage(async()=>{
+  if(!confirm("Заменить приглашение? Прежний код перестанет работать."))return;
+  await api("rotate_invite");by("managed").textContent="Новый код доступен через «Пригласить друзей».";
+});
+by("file").onchange=run(async()=>{
+  const file=by("file").files[0],target={sid,rid};by("file").value="";if(!file)return;
+  if(!file.size || file.size>8*1024*1024)throw Error("Выберите файл от 1 байта до 8 МиБ.");
+  const content=await new Promise((ok,fail)=>{const reader=new FileReader();reader.onload=()=>ok(reader.result.split(",")[1]);reader.onerror=()=>fail(reader.error);reader.readAsDataURL(file);});
+  notify("Отправляем файл…");await api("upload",{...target,name:file.name,content});notify("");await refresh();
+});
+function attachment(m){
+  const box=el("div",""),target={sid,rid,mid:m.id};
+  const imageType=({"png":"png","jpg":"jpeg","jpeg":"jpeg","webp":"webp","gif":"gif"})[m.filename.toLowerCase().split(".").pop()];
+  const button=el("button",(imageType?"Открыть фото":"Скачать")+" · "+m.filename+" · "+Math.ceil(m.bytes/1024)+" КиБ");
+  button.onclick=run(async()=>{
+    const result=await api("download",target);
+    const bytes=Uint8Array.from(atob(result.content),c=>c.charCodeAt(0));
+    const blob=new Blob([bytes],{type:imageType?"image/"+imageType:"application/octet-stream"});
+    function save(){
+      const url=URL.createObjectURL(blob),link=el("a","");
+      link.href=url;link.download=m.filename;link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+    }
+    if(imageType){
+      const img=el("img","");img.alt=m.filename;img.className="chatPhoto";
+      img.src="data:image/"+imageType+";base64,"+result.content;
+      const download=el("button","Сохранить "+m.filename);download.onclick=save;box.replaceChildren(img,download);
+    }else save();
+  });box.append(button);return box;
+}
 by("composer").onsubmit=e=>{e.preventDefault();run(async()=>{
   const text=by("message").value;if(!text.trim())return;
   await api("send",{rid,text});if(by("message").value===text)by("message").value=""; await refresh();
 })();};
 function draw(state) {
   channels=state.rooms;
+  if(state.spaceName && by("spaceName").textContent!==state.spaceName){
+    by("spaceName").textContent=state.spaceName;
+    const selected=by("serverList").querySelector('[aria-current=true]');
+    if(selected){selected.title=state.spaceName;selected.setAttribute("aria-label",state.spaceName);selected.textContent=initials(state.spaceName);}
+  }
   const current=channels.find(r=>r.id===rid);
-  by("composer").hidden=!current; by("add").hidden=user.id!==state.owner;
+  by("composer").hidden=!current; by("manage").hidden=by("add").hidden=user.id!==state.owner;
   by("title").textContent=current ? current.name : "Каналы";
   if(current)by("message").placeholder="Написать в #"+current.name;
   const navKey=JSON.stringify([channels,state.people,rid,voice]);
@@ -128,7 +178,7 @@ function draw(state) {
       const sent=new Date(m.stamp*1000);
       const time=el("time",sent.toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit"}));
       time.dateTime=sent.toISOString();time.title=sent.toLocaleString("ru");
-      body.append(el("b",m.name),time,el("p",m.body));
+      body.append(el("b",m.name),time,m.filename?attachment(m):el("p",m.body));
       a.append(avatar,body);h.append(a);
     }
     if(!state.messages.length && current)h.append(emptyState("# "+current.name,"Здесь пока тихо. Напиши первое сообщение.","#"));
@@ -170,7 +220,13 @@ function showPeople(people){
     if(callCards.has(p.id))continue;
     const card=el("span","");card.className="person";
     const info=el("span",p.name+(p.id===user.id?" · вы":""));info.append(el("small",""));
-    card.append(el("i",initials(p.name)),info);by("callPeople").append(card);callCards.set(p.id,card);
+    card.append(el("i",initials(p.name)),info);
+    if(p.id!==user.id){
+      const label=el("label","Громкость "),slider=el("input",""),value=el("output","");
+      slider.type="range";slider.min=0;slider.max=100;slider.value=localStorage.getItem("radioMix."+p.id)??100;
+      value.textContent=slider.value+"%";slider.oninput=run(async()=>{localStorage.setItem("radioMix."+p.id,slider.value);value.textContent=slider.value+"%";await routeOutput();});
+      label.append(value,slider);info.append(label);
+    }by("callPeople").append(card);callCards.set(p.id,card);
   }
 }
 setInterval(()=>{
@@ -191,11 +247,11 @@ setupSound({
   getMic:()=>mic,
   async changeMic(){
     const previous=mic, next=await openMic();
-    if(mic!==previous || !voice){next.getTracks().forEach(t=>t.stop());return;}
+    if(mic!==previous || !voice){closeStream(next);return;}
     next.getAudioTracks()[0].enabled=previous.getAudioTracks()[0].enabled;
     mic=next;
-    try{await replace();}catch(e){mic=previous;next.getTracks().forEach(t=>t.stop());await replace();throw e;}
-    localMeter?.close();localMeter=meter(next);previous.getTracks().forEach(t=>t.stop());
+    try{await replace();}catch(e){mic=previous;closeStream(next);await replace();throw e;}
+    localMeter?.close();localMeter=meter(next);closeStream(previous);
   },
   updateOutput:routeOutput
 });
@@ -207,7 +263,7 @@ function dispose(id){
 async function leave(){
   const old=sid;voice=null;version++;
   for(const id of peers.keys())dispose(id);
-  for(const stream of [screen,mic])stream?.getTracks().forEach(t=>t.stop());
+  for(const stream of [screen,mic])closeStream(stream);
   localMeter?.close();localMeter=null;showPeople([]);by("preview").srcObject=null;by("casting").hidden=true;screen=mic=null;by("controls").hidden=true;
   await api("voice",{sid:old,rid:null});
 }
@@ -216,7 +272,7 @@ async function connect(c){
   if(!navigator.mediaDevices)throw Error("Для звонка открой приложение через HTTPS или localhost.");
   if(voice)await leave();
   const stream=await openMic();
-  try{ice=(await api("voice",{rid:c.id})).iceServers;}catch(e){stream.getTracks().forEach(t=>t.stop());throw e;}
+  try{ice=(await api("voice",{rid:c.id})).iceServers;}catch(e){closeStream(stream);throw e;}
   mic=stream;localMeter=meter(mic);voice=c.id;publishStatus();version++;notify("");by("controls").hidden=false;by("callName").textContent=c.name;
   by("mute").textContent="Выключить микрофон";by("share").textContent="Показать экран";
   await refresh();
@@ -288,7 +344,7 @@ async function pickScreen(){
 by("share").onclick=run(()=>screen?stopShare():pickScreen());
 by("switchScreen").onclick=run(pickScreen);
 async function makePeer(other,self){
-  const pc=new RTCPeerConnection({iceServers:ice});
+  const pc=new RTCPeerConnection({iceServers:ice,bundlePolicy:"max-bundle"});
   const p={pc,slots:[],nodes:[],pending:[],session:other.session};
   peers.set(other.id,p);
   const signal=payload=>api("signal",{peer:other.id,source:self.session,target:other.session,payload});
@@ -302,7 +358,7 @@ async function makePeer(other,self){
     node.autoplay=true;node.playsInline=true;node.controls=t.kind==="video";node.title=other.name;
     node.srcObject=new MediaStream([t]);
     if(t.kind==="audio"){
-      run(()=>applyOutput(node,deaf))();
+      node.dataset.peer=other.id;run(()=>applyOutput(node,deaf))();
       if(e.transceiver===pc.getTransceivers()[0]){p.meter?.close();p.meter=meter(node.srcObject);}
     }
     p.nodes.push(node);by("media").append(node);
