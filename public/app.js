@@ -64,7 +64,7 @@ async function selectSpace(id) {
   version++; sid=id; rid=null; lastNav=lastChat=null; channels=[];
   by("channels").replaceChildren(); by("history").replaceChildren(); by("invite").hidden=!id;
   by("composer").hidden=true; by("manage").hidden=by("add").hidden=true;
-  let name="Переклик";
+  let name="Alo";
   for(const button of by("serverList").children){
     const selected=Number(button.dataset.id)===id;
     button.setAttribute("aria-current",String(selected));
@@ -537,36 +537,5 @@ async function start(){
     return enter;
   },false,false);
   by("inviteField").hidden=Boolean(invited || invitation.get("access"));
-}
-// The two stations use the same call-and-response colours as the app icon.
-for(const canvas of document.querySelectorAll(".landscape")){
-  canvas.width=1440;canvas.height=480;
-  const ctx=canvas.getContext("2d");ctx.scale(2,2);
-  const sky=ctx.createLinearGradient(0,240,720,0);
-  sky.addColorStop(0,"#102633");sky.addColorStop(.58,"#214458");sky.addColorStop(1,"#356478");
-  ctx.fillStyle=sky;ctx.fillRect(0,0,720,240);
-  function contours(x,y,angle,color){
-    ctx.save();ctx.translate(x,y);ctx.rotate(angle);
-    for(let i=1;i<=14;i++){
-      const radius=9+i*15;
-      ctx.beginPath();
-      for(let j=0;j<=180;j++){
-        const a=j*Math.PI/90;
-        const r=radius*(1+.11*Math.sin(3*a+.6)+.06*Math.cos(5*a+radius/140));
-        const px=Math.cos(a)*r*1.65,py=Math.sin(a)*r*.74;
-        if(!j)ctx.moveTo(px,py);else ctx.lineTo(px,py);
-      }
-      ctx.closePath();ctx.strokeStyle=color;ctx.lineWidth=i%4===0?2.8:1.55;ctx.stroke();
-    }
-    ctx.restore();
-  }
-  contours(154,270,-.32,"#acd8d637");contours(610,40,-.48,"#c4e0df58");
-  ctx.beginPath();ctx.setLineDash([6,8]);ctx.strokeStyle="#dbe5d3ab";ctx.lineWidth=2;
-  ctx.moveTo(420,156);ctx.bezierCurveTo(476,155,506,64,589,61);ctx.stroke();ctx.setLineDash([]);
-  for(const [x,y,color] of [[420,156,"#8be1dc"],[589,61,"#ffba79"]]){
-    ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=1.5;
-    ctx.beginPath();ctx.arc(x,y,13,0,Math.PI*2);ctx.stroke();
-    ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fill();
-  }
 }
 run(start)();setInterval(run(refresh),1100);

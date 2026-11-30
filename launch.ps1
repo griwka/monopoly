@@ -1,9 +1,9 @@
 $ErrorActionPreference = 'Stop'
-$archive = Join-Path $PSScriptRoot 'dist/Radio-Windows-x64.zip'
+$archive = Join-Path $PSScriptRoot 'dist/Alo-Windows-x64.zip'
 $version = (Get-FileHash -LiteralPath $archive).Hash.Substring(0,16)
 $cache = Join-Path $env:LOCALAPPDATA 'SquadRadio/Builds'
 $directory = Join-Path $cache $version
-$client = Join-Path $directory 'Pereklik.exe'
+$client = Join-Path $directory 'Alo.exe'
 if (!(Test-Path -LiteralPath $client -PathType Leaf)) {
     $stage = Join-Path $cache ([guid]::NewGuid().ToString())
     Expand-Archive -LiteralPath $archive -DestinationPath $stage

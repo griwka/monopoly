@@ -25,7 +25,7 @@ def launch_client(playwright, stack, executable, profile, port, local_server):
             raise RuntimeError("Тестовый клиент завершился. Проверь подключение второго монитора.")
         try:
             with urllib.request.urlopen(endpoint + "/json/list", timeout=.4) as response:
-                if any(target.get("title") == "Переклик" for target in json.load(response)):
+                if any(target.get("title") == "Alo" for target in json.load(response)):
                     break
         except OSError:
             pass

@@ -2,22 +2,22 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#142532"><title>Переклик</title>
+  <meta name="theme-color" content="#21212a"><title>Alo</title>
   <link rel="stylesheet" href="style.css"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.png">
 </head>
 <body>
   <nav class="rail" aria-label="Серверы">
-    <img class="brand" src="icon.png" alt="Переклик" title="Переклик">
+    <img class="brand" src="icon.png" alt="Alo" title="Alo">
     <div id="serverList"></div>
     <button id="create" class="railAction" aria-label="Создать" title="Создать сервер">+</button>
     <button id="join" class="railAction" aria-label="По коду" title="Войти по коду">↗</button>
   </nav>
   <aside class="sidebar">
-    <div class="banner"><canvas class="landscape" aria-hidden="true"></canvas><span id="brandName" hidden>Переклик</span><h1 id="spaceName">Переклик</h1></div>
+    <div class="banner"><span class="echoArt" aria-hidden="true"></span><span id="brandName" hidden>Alo</span><h1 id="spaceName">Alo</h1></div>
     <button id="invite" hidden>Пригласить друзей</button>
     <nav id="channels" aria-label="Каналы"></nav>
     <button id="manage" hidden>Настройки сервера</button><button id="add" hidden>＋ Добавить канал</button>
-    <footer><span class="avatar" id="myAvatar">П</span><span id="profile">Переклик</span><button id="soundSettings" aria-label="Настройки звука" title="Настройки звука">⚙</button></footer>
+    <footer><span class="avatar" id="myAvatar">A</span><span id="profile">Alo</span><button id="soundSettings" aria-label="Настройки звука" title="Настройки звука">⚙</button></footer>
   </aside>
   <main>
     <header><button id="menu" aria-label="Каналы" aria-expanded="false">☰</button><span class="hash" aria-hidden="true">#</span><h2 id="title">Главная</h2></header>
@@ -55,7 +55,7 @@
     <label class="toggle"><input type="checkbox" id="gain">Автоматическая громкость микрофона</label>
     <p id="soundMessage" role="status"></p></div></dialog>
   <dialog id="dialog" aria-labelledby="promptTitle"><form id="entry">
-    <div class="dialogArt"><canvas class="landscape" aria-hidden="true"></canvas><span class="wordmark"><img src="icon.png" alt="">Переклик</span></div>
+    <div class="dialogArt"><span class="echoArt" aria-hidden="true"></span><span class="wordmark"><img src="icon.png" alt="">Alo</span></div>
     <div class="fields"><h2 id="promptTitle"></h2><input id="value" required autocomplete="off" aria-labelledby="promptTitle">
     <label id="inviteField" hidden>Приглашение (необязательно)<input id="inviteInput" autocomplete="off" placeholder="Вставь приглашение друга"></label>
     <select id="kind" aria-label="Тип канала" hidden><option value="text">Текстовый канал</option><option value="voice">Голосовой канал</option></select>

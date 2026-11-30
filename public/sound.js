@@ -12,7 +12,7 @@ export function messageFor(error, device=""){
   if(denied)return "Для этого действия требуется разрешение. Повтори действие и подтверди запрос.";
   if(["NotFoundError","OverconstrainedError","NotReadableError"].includes(error?.name) && device)
     return device==="mic"?"Микрофон недоступен. Проверь подключение и выбери микрофон в настройках звука.":"Устройство воспроизведения недоступно. Проверь его в настройках звука.";
-  if(error?.message==="Failed to fetch")return "Нет связи с сервером Переклика. Проверь подключение.";
+  if(error?.message==="Failed to fetch")return "Нет связи с сервером Alo. Проверь подключение.";
   return /[а-яё]/i.test(error?.message)?error.message:"Не удалось выполнить действие. Попробуй ещё раз.";
 }
 

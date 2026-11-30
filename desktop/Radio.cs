@@ -14,10 +14,10 @@ using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
-[assembly: AssemblyTitle("Переклик")]
-[assembly: AssemblyProduct("Переклик")]
+[assembly: AssemblyTitle("Alo")]
+[assembly: AssemblyProduct("Alo")]
 [assembly: AssemblyDescription("Голосовая связь для игровой компании")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
 
 internal class RadioWindow : Form {
     const string Local = "https://radio.invalid/";
@@ -97,7 +97,7 @@ internal class RadioWindow : Form {
 
     protected override void OnHandleCreated(EventArgs e) {
         base.OnHandleCreated(e);
-        int dark=1, titleColor=0x2a2014;
+        int dark=1, titleColor=0x202019;
         DwmSetWindowAttribute(Handle,20,ref dark,sizeof(int));
         DwmSetWindowAttribute(Handle,35,ref titleColor,sizeof(int));
     }
@@ -107,8 +107,8 @@ internal class RadioWindow : Form {
     public RadioWindow(bool testWindow) {
         this.testWindow = testWindow;
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-        BackColor=Color.FromArgb(20,32,42);
-        Text = "Переклик"; Width = 1120; Height = 760; MinimumSize = new Size(720,480);
+        BackColor=Color.FromArgb(32,32,39);
+        Text = "Alo"; Width = 1120; Height = 760; MinimumSize = new Size(720,480);
         StartPosition = FormStartPosition.CenterScreen;
         if(testWindow) {
             var monitor = Screen.AllScreens.FirstOrDefault(x=>x.DeviceName.EndsWith(@"\DISPLAY2",StringComparison.OrdinalIgnoreCase))
@@ -127,8 +127,8 @@ internal class RadioWindow : Form {
             try { await Initialize(); }
             catch(Exception ex) {
                 string reason = ex is WebView2RuntimeNotFoundException
-                    ? "Установи Microsoft Edge WebView2 Runtime и открой Переклик снова."
-                    : "Не удалось создать окно Переклика. Код ошибки: 0x" + ex.HResult.ToString("X8") + "\n" + ex.Message;
+                    ? "Установи Microsoft Edge WebView2 Runtime и открой Alo снова."
+                    : "Не удалось создать окно Alo. Код ошибки: 0x" + ex.HResult.ToString("X8") + "\n" + ex.Message;
                 MessageBox.Show(this,reason,Text); Close();
             }
         };
@@ -254,7 +254,7 @@ internal class RadioWindow : Form {
                 e.Response=mime.ContainsKey(file)?Reply(Resource("ui."+file),200,mime[file]):Reply(null,404,"text/plain");
             }
         } catch(Exception) {
-            var bytes=Encoding.UTF8.GetBytes("{\"error\":\"Не удалось подключиться к серверу Переклика по IP.\"}");
+            var bytes=Encoding.UTF8.GetBytes("{\"error\":\"Не удалось подключиться к серверу Alo по IP.\"}");
             if(!view.IsDisposed) e.Response=Reply(new MemoryStream(bytes),503,"application/json; charset=utf-8");
         } finally { deferral.Complete(); }
     }
