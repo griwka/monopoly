@@ -1,7 +1,8 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Net.Security;
 using System.Reflection;
@@ -15,7 +16,7 @@ using Microsoft.Web.WebView2.WinForms;
 internal class RadioWindow : Form {
     const string Local = "https://radio.invalid/";
     const string Endpoint = "https://94.141.103.161:8443";
-    readonly WebView2 view = new WebView2();
+    WebView2 view;
     readonly X509Certificate2 root;
     readonly Dictionary<string,string> mime = new Dictionary<string,string> {
         {"index.html","text/html; charset=utf-8"},{"app.js","text/javascript; charset=utf-8"},
@@ -30,16 +31,62 @@ internal class RadioWindow : Form {
         using (var data = new MemoryStream()) {
             stream.CopyTo(data); root = new X509Certificate2(data.ToArray());
         }
-        view.Dock = DockStyle.Fill; Controls.Add(view);
         Shown += async delegate {
             try { await Initialize(); }
-            catch(Exception ex) { MessageBox.Show("Не удалось открыть Рацию. Для запуска нужен Microsoft Edge WebView2 Runtime.\n"+ex.Message,Text); Close(); }
+            catch(Exception ex) {
+                string reason = ex is WebView2RuntimeNotFoundException
+                    ? "Установи Microsoft Edge WebView2 Runtime и открой Рацию снова."
+                    : "Не удалось создать окно Рации. Код ошибки: 0x" + ex.HResult.ToString("X8") + "\n" + ex.Message;
+                MessageBox.Show(this,reason,Text); Close();
+            }
         };
     }
+    async Task OpenView(string runtime, string profile) {
+        var env = await CoreWebView2Environment.CreateAsync(runtime,profile);
+        view = new WebView2 { Dock = DockStyle.Fill };
+        Controls.Add(view);
+        try { await view.EnsureCoreWebView2Async(env); }
+        catch { Controls.Remove(view); view.Dispose(); throw; }
+    }
+
+    static IEnumerable<string> OtherInstalledRuntimes(string current) {
+        var rootFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
+                                      "Microsoft","EdgeWebView","Application");
+        if (!Directory.Exists(rootFolder)) yield break;
+        var versions = new SortedList<Version,string>();
+        foreach (string path in Directory.GetDirectories(rootFolder)) {
+            Version version;
+            string name = Path.GetFileName(path);
+            if (name != current && Version.TryParse(name,out version) &&
+                File.Exists(Path.Combine(path,"msedgewebview2.exe"))) versions[version] = path;
+        }
+        foreach (string path in versions.Values.Reverse()) yield return path;
+    }
+
     async Task Initialize() {
         var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SquadRadio","Profile");
-        var env = await CoreWebView2Environment.CreateAsync(null, folder);
-        await view.EnsureCoreWebView2Async(env);
+        Exception startupError = null;
+        try { await OpenView(null,folder); }
+        catch (Exception ex) {
+            if (ex.HResult != unchecked((int)0x8007139F)) throw;
+            startupError = ex;
+        }
+        if (startupError != null) {
+            var current = CoreWebView2Environment.GetAvailableBrowserVersionString().Split(' ')[0];
+            foreach (string runtime in OtherInstalledRuntimes(current)) {
+                // A failed controller can briefly keep the browser process and profile open.
+                foreach (int delayMs in new[] { 400, 1200, 2400 }) {
+                    await Task.Delay(delayMs);
+                    try { await OpenView(runtime,folder); startupError = null; break; }
+                    catch (Exception retry) {
+                        if (retry.HResult != unchecked((int)0x8007139F)) throw;
+                        startupError = retry;
+                    }
+                }
+                if (startupError == null) break;
+            }
+            if (startupError != null) throw startupError;
+        }
         var core = view.CoreWebView2;
         core.Settings.AreHostObjectsAllowed = false;
         core.Settings.AreDefaultContextMenusEnabled = false;
