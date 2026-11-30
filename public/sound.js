@@ -5,6 +5,16 @@ let stored;
 try {stored=JSON.parse(localStorage.radioSound||"{}");}catch{stored={};}
 export const settings={...defaults,...stored};
 const save=()=>localStorage.radioSound=JSON.stringify(settings);
+export function messageFor(error, device=""){
+  const denied=error?.name==="NotAllowedError" || /not granted|permission denied/i.test(error?.message);
+  if(denied && device==="mic")return "Доступ к микрофону закрыт. Разреши доступ для классических приложений в настройках микрофона Windows и повтори вход в канал.";
+  if(denied && device==="output")return "Нет доступа к выбранным наушникам или динамикам. В настройках звука выбери устройство по умолчанию.";
+  if(denied)return "Для этого действия требуется разрешение. Повтори действие и подтверди запрос.";
+  if(["NotFoundError","OverconstrainedError","NotReadableError"].includes(error?.name) && device)
+    return device==="mic"?"Микрофон недоступен. Проверь подключение и выбери микрофон в настройках звука.":"Устройство воспроизведения недоступно. Проверь его в настройках звука.";
+  if(error?.message==="Failed to fetch")return "Нет связи с сервером Рации. Проверь подключение.";
+  return /[а-яё]/i.test(error?.message)?error.message:"Не удалось выполнить действие. Попробуй ещё раз.";
+}
 
 const graphs=new Map();
 let model;
@@ -19,7 +29,8 @@ export function closeStream(stream){
 export async function openMic(){
   const audio={echoCancellation:settings.echo,noiseSuppression:false,autoGainControl:settings.gain};
   if(settings.inputDevice)audio.deviceId={exact:settings.inputDevice};
-  const raw=await navigator.mediaDevices.getUserMedia({audio});
+  let raw;
+  try{raw=await navigator.mediaDevices.getUserMedia({audio});}catch(error){throw Error(messageFor(error,"mic"));}
   let ctx,filter;
   try{
     ctx=new AudioContext({sampleRate:48000});await ctx.resume();
@@ -47,7 +58,9 @@ export function meter(stream){
 }
 export async function applyOutput(node,silent){
   node.muted=silent;node.volume=settings.volume/100 * Number(localStorage.getItem("radioMix."+node.dataset.peer)??100)/100;
-  if(node.setSinkId && node.sinkId!==settings.outputDevice)await node.setSinkId(settings.outputDevice);
+  if(node.setSinkId && node.sinkId!==settings.outputDevice){
+    try{await node.setSinkId(settings.outputDevice);}catch(error){throw Error(messageFor(error,"output"));}
+  }
 }
 export function setupSound({getMic,changeMic,updateOutput}){
   const dialog=by("soundDialog"), status=by("soundMessage");
@@ -75,7 +88,7 @@ export function setupSound({getMic,changeMic,updateOutput}){
     timer=setInterval(()=>by("level").value=monitor.level(),80);
     by("micTest").textContent="Завершить проверку";await list();
   }
-  const safe=fn=>async()=>{try{status.textContent="";await fn();}catch(e){status.textContent=e.message;}};
+  const safe=fn=>async()=>{try{status.textContent="";await fn();}catch(e){status.textContent=messageFor(e);}};
   by("soundSettings").onclick=safe(async()=>{
     dialog.showModal();for(const key of ["noise","echo","gain"])by(key).checked=settings[key];
     by("inputLevel").value=settings.inputLevel;by("volume").value=settings.volume;await list();

@@ -1,12 +1,23 @@
-import {closeStream,openMic, meter, applyOutput, setupSound} from "./sound.js";
+import {closeStream,openMic, meter, applyOutput, setupSound, messageFor} from "./sound.js";
 const by = id => document.getElementById(id);
 const el = (tag, text) => Object.assign(document.createElement(tag), {textContent:text});
-const notify = text => { by("notice").textContent = text; };
+let noticeTimer;
+const notify = text => {
+  clearTimeout(noticeTimer);by("notice").textContent=text;
+  if(text)noticeTimer=setTimeout(()=>by("notice").textContent="",12000);
+};
 let token = localStorage.radioToken || "", user, sid, rid, voice, mic, screen, ice, channels = [];
 let version = 0, polling = false, promptAction, lastChat, lastNav;
 const invitation = new URLSearchParams(location.hash.slice(1));
 let invited = invitation.get("join");
 const desktop = location.hostname === "radio.invalid";
+const host=desktop && window.chrome?.webview;
+const pendingSaves=new Map();
+if(host)host.addEventListener("message",({data})=>{
+  if(typeof data!=="string")return;
+  if(data.startsWith("notice:"))notify(data.slice(7));
+  if(data.startsWith("ready:"))pendingSaves.get(data.slice(6))?.();
+});
 function parseInvite(input){
   if(!input.includes("#"))return {join:input.trim()};
   return Object.fromEntries(new URLSearchParams(input.split("#")[1]));
@@ -18,7 +29,7 @@ async function api(action, data = {}) {
   if (!res.ok) throw Error(reply.error || "Ошибка сервера");
   return reply;
 }
-function run(fn) { return (...args) => Promise.resolve().then(()=>fn(...args)).catch(err=>notify(err.message)); }
+function run(fn) { return (...args) => Promise.resolve().then(()=>fn(...args)).catch(err=>notify(messageFor(err))); }
 function ask(title, action, kind=false, cancel=true) {
   by("inviteField").hidden=true;promptAction=action; by("promptTitle").textContent=title; by("kind").hidden=!kind;
   by("error").textContent=""; by("value").value=""; by("cancel").hidden=!cancel;
@@ -29,7 +40,7 @@ by("cancel").onclick=()=>by("dialog").close();
 by("entry").onsubmit=async e=>{
   e.preventDefault(); const submit=e.submitter; submit.disabled=true;
   try {const next=await promptAction(by("value").value.trim()); by("dialog").close(); if(next) await next();}
-  catch(err){by("error").textContent=err.message;notify(err.message);}
+  catch(err){by("error").textContent=messageFor(err);}
   finally{submit.disabled=false;}
 };
 async function spaces(preferred) {
@@ -94,12 +105,13 @@ by("join").onclick=()=>ask("Код приглашения",async invite=>{const 
 by("invite").onclick=run(async()=>{const {invite}=await api("invite");const url=new URL("/",location.origin);url.hash=new URLSearchParams({join:invite});const value=desktop ? invite : url.href;try{await navigator.clipboard.writeText(value);notify(desktop ? "Код приглашения скопирован." : "Ссылка приглашения скопирована.");}catch{notify(value);}});
 by("add").onclick=()=>ask("Название канала",async name=>{await api("room",{name,kind:by("kind").value});return refresh;},true);
 by("manage").onclick=()=>{
+  by("rotate").hidden=false;by("confirmRotate").hidden=true;
   by("serverName").value=by("spaceName").textContent;by("editRoom").replaceChildren(...channels.map(c=>new Option(c.name,c.id)));
   by("editRoom").onchange();by("managed").textContent="";by("manageDialog").showModal();
 };
 by("editRoom").onchange=()=>by("roomName").value=by("editRoom").selectedOptions[0]?.text||"";
 by("closeManage").onclick=()=>by("manageDialog").close();
-function manage(fn){return async e=>{e.preventDefault();try{await fn();}catch(err){by("managed").textContent=err.message;}};}
+function manage(fn){return async e=>{e.preventDefault();try{await fn();}catch(err){by("managed").textContent=messageFor(err);}};}
 by("management").onsubmit=manage(async()=>{
   const name=by("serverName").value.trim();await api("rename_space",{name});
   by("spaceName").textContent=name;const b=by("serverList").querySelector('[aria-current=true]');
@@ -109,9 +121,12 @@ by("saveRoom").onclick=manage(async()=>{
   const name=by("roomName").value.trim();await api("rename_room",{rid:Number(by("editRoom").value),name});
   by("editRoom").selectedOptions[0].text=name;await refresh();by("managed").textContent="Канал переименован.";
 });
-by("rotate").onclick=manage(async()=>{
-  if(!confirm("Заменить приглашение? Прежний код перестанет работать."))return;
-  await api("rotate_invite");by("managed").textContent="Новый код доступен через «Пригласить друзей».";
+by("rotate").onclick=()=>{by("rotate").hidden=true;by("confirmRotate").hidden=false;by("cancelRotate").focus();};
+by("cancelRotate").onclick=()=>{by("confirmRotate").hidden=true;by("rotate").hidden=false;by("rotate").focus();};
+by("acceptRotate").onclick=manage(async()=>{
+  by("acceptRotate").disabled=true;
+  try{await api("rotate_invite");by("cancelRotate").click();by("managed").textContent="Новый код доступен через «Пригласить друзей».";}
+  finally{by("acceptRotate").disabled=false;}
 });
 by("file").onchange=run(async()=>{
   const file=by("file").files[0],target={sid,rid};by("file").value="";if(!file)return;
@@ -129,7 +144,15 @@ function attachment(m){
     const blob=new Blob([bytes],{type:imageType?"image/"+imageType:"application/octet-stream"});
     function save(){
       const url=URL.createObjectURL(blob),link=el("a","");
-      link.href=url;link.download=m.filename;link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+      link.href=url;link.download=m.filename;
+      if(host){
+        pendingSaves.set(url,()=>{pendingSaves.delete(url);link.click();});
+        host.postMessage("save\n"+url+"\n"+m.filename);
+      }else link.click();
+      setTimeout(()=>{
+        if(pendingSaves.delete(url))notify("Не удалось начать загрузку. Нажми «Сохранить» ещё раз.");
+        URL.revokeObjectURL(url);
+      },30000);
     }
     if(imageType){
       const img=el("img","");img.alt=m.filename;img.className="chatPhoto";
@@ -196,9 +219,10 @@ async function refresh(){
     if(voice){showPeople(state.people);await synchronize(state);}
   }finally{polling=false;}
 }
+let broadcastId=null;
 let deaf=false,localMeter=null;
 const callCards=new Map();
-function localStatus(){return {muted:!mic?.getAudioTracks()[0]?.enabled,deaf,sharing:Boolean(screen)};}
+function localStatus(){return {muted:!mic?.getAudioTracks()[0]?.enabled,deaf,sharing:Boolean(screen),broadcastId};}
 function publishStatus(){
   const state=localStatus();
   by("mute").setAttribute("aria-pressed",state.muted);
@@ -209,9 +233,41 @@ function publishStatus(){
 }
 function statusChannel(p,channel){
   p.channel=channel;channel.onopen=publishStatus;
-  channel.onmessage=e=>{
-    try{const flags=JSON.parse(e.data);p.flags={muted:flags.muted===true,deaf:flags.deaf===true,sharing:flags.sharing===true};}catch{}
-  };
+  channel.onclose=run(async()=>{
+    p.watching=p.subscribed=false;displayPlayer(p);await syncTracks(p);
+  });
+  channel.onmessage=run(async e=>{
+    let msg;try{msg=JSON.parse(e.data);}catch{return;}
+    if(msg.type==="watch"){
+      if(!screen || !broadcastId || msg.broadcastId!==broadcastId)return;
+      p.subscribed=msg.on===true;
+      await syncTracks(p);return;
+    }
+    const before=p.flags?.broadcastId;
+    p.flags={muted:msg.muted===true,deaf:msg.deaf===true,sharing:msg.sharing===true,broadcastId:msg.broadcastId};
+    if(!p.flags.sharing || before!==p.flags.broadcastId){p.watching=false;displayPlayer(p);}
+  });
+}
+function collapsePlayer(player){
+  if(!player)return;
+  if(document.fullscreenElement===player)document.exitFullscreen().catch(()=>{});
+  if(player.classList.contains("theater")){
+    player.classList.remove("theater");if(host)host.postMessage("stream:restore");
+  }
+  player.querySelector(".expand").textContent="Во весь экран";
+}
+document.addEventListener("keydown",event=>{
+  if(event.key==="Escape")collapsePlayer(document.querySelector(".streamPlayer.theater"));
+});
+function displayPlayer(p){
+  if(p.player){if(!p.watching)collapsePlayer(p.player);p.player.hidden=!p.watching;}
+  if(p.gameAudio)p.gameAudio.muted=!p.watching || deaf || p.gameMuted;
+}
+function toggleWatch(p,on){
+  if(!p.flags?.sharing || p.channel?.readyState!=="open")return;
+  p.watching=on;displayPlayer(p);
+  p.channel.send(JSON.stringify({...localStatus(),type:"watch",broadcastId:p.flags.broadcastId,on}));
+
 }
 async function showCallCode(id,name){
   const peer=peers.get(id);
@@ -244,14 +300,20 @@ function showPeople(people){
       const label=el("label","Громкость "),slider=el("input",""),value=el("output","");
       slider.type="range";slider.min=0;slider.max=100;slider.value=localStorage.getItem("radioMix."+p.id)??100;
       value.textContent=slider.value+"%";slider.oninput=run(async()=>{localStorage.setItem("radioMix."+p.id,slider.value);value.textContent=slider.value+"%";await routeOutput();});
-      label.append(value,slider);info.append(label);
-      const verify=el("button","Сверить код");verify.onclick=run(()=>showCallCode(p.id,p.name));info.append(verify);
+      label.append(value,slider);
+      const tools=el("details","");tools.append(el("summary","Настройки"),label);info.append(tools);
+      const watch=el("button","Смотреть");watch.className="watch";watch.hidden=true;
+      watch.onclick=()=>{const peer=peers.get(p.id);if(peer){toggleWatch(peer,!peer.watching);watch.textContent=peer.watching?"Закрыть просмотр":"Смотреть";}};info.append(watch);
+      const verify=el("button","Сверить код");verify.onclick=run(()=>showCallCode(p.id,p.name));tools.append(verify);
     }by("callPeople").append(card);callCards.set(p.id,card);
   }
 }
 setInterval(()=>{
+  if(screen)by("viewerCount").textContent="Зрителей: "+[...peers.values()].filter(p=>p.subscribed).length;
   for(const [id,card] of callCards){
     const own=id===user.id,p=peers.get(id),flags=own?localStatus():p?.flags||{};
+    const button=card.querySelector(".watch");
+    if(button){button.hidden=!flags.sharing;button.textContent=p?.watching?"Закрыть просмотр":"Смотреть";}
     const level=(own?localMeter:p?.meter)?.level()||0;
     const speaking=!flags.muted && level>.055;
     card.dataset.speaking=speaking;
@@ -262,6 +324,7 @@ setInterval(()=>{
 },100);
 async function routeOutput(){
   await Promise.all([...by("media").querySelectorAll("audio")].map(n=>applyOutput(n,deaf)));
+  for(const p of peers.values())displayPlayer(p);
 }
 setupSound({
   getMic:()=>mic,
@@ -278,6 +341,7 @@ setupSound({
 by("deafen").onclick=run(async()=>{deaf=!deaf;publishStatus();await routeOutput();});
 function dispose(id){
   const p=peers.get(id);if(!p)return;
+  collapsePlayer(p.player);
   if(by("verifyDialog").dataset.peer===String(id))by("verifyDialog").close();
   p.meter?.close();p.pc.close();for(const node of p.nodes)node.remove();peers.delete(id);
 }
@@ -303,11 +367,13 @@ const presets={
   normal:{width:1280,height:720,fps:30,mbps:2.5},
   high:{width:1920,height:1080,fps:30,mbps:4},
   smooth:{width:1920,height:1080,fps:60,mbps:6},
-  qhd:{width:2560,height:1440,fps:60,mbps:16}
+  qhd:{width:2560,height:1440,fps:60,mbps:16},
+  broadcast:{width:2560,height:1440,fps:60,mbps:21},
+  direct:{width:2560,height:1440,fps:60,mbps:32}
 };
 const quality=by("quality");
 for(const [key,preset] of Object.entries(presets)){
-  quality.add(new Option(preset.height+"p · "+preset.fps+" FPS · "+preset.mbps+" Мбит/с",key));
+  quality.add(new Option(preset.height+"p · "+preset.fps+" FPS · "+preset.mbps+" Мбит/с"+(key==="direct"?" · прямой канал":""),key));
 }
 quality.value=Object.hasOwn(presets,localStorage.radioQuality)?localStorage.radioQuality:"normal";
 function videoLimits(){
@@ -320,7 +386,7 @@ async function limitSender(peer){
   const params=sender.getParameters();
   if(!params.encodings?.length)return;
   const {mbps,fps}=presets[quality.value];
-  params.degradationPreference=quality.value==="qhd"?"maintain-resolution":"balanced";
+  params.degradationPreference=presets[quality.value].height>=1440?"maintain-resolution":"balanced";
   for(const encoding of params.encodings){encoding.maxBitrate=mbps*1000000;encoding.maxFramerate=fps;}
   await sender.setParameters(params);
 }
@@ -335,14 +401,22 @@ quality.onchange=run(async()=>{
   catch(e){quality.value=localStorage.radioQuality||"normal";await updateQuality();throw e;}
   finally{quality.disabled=false;}
 });
-function tracks(){return [mic?.getAudioTracks()[0],screen?.getVideoTracks()[0],screen?.getAudioTracks()[0]];}
-async function replace(){
-  for(const p of peers.values())await Promise.all(p.slots.map((s,i)=>s.sender.replaceTrack(tracks()[i]||null)));
+function syncTracks(p){
+  async function apply(){
+    if(p.pc.signalingState==="closed")return;
+    const source=p.subscribed?screen:null;
+    const tracks=[mic?.getAudioTracks()[0],source?.getVideoTracks()[0],source?.getAudioTracks()[0]];
+    await Promise.all(p.slots.map((slot,i)=>slot.sender.replaceTrack(tracks[i]||null)));
+    if(source)await limitSender(p);
+  }
+  p.sync=(p.sync||Promise.resolve()).catch(()=>{}).then(apply);
+  return p.sync;
 }
+async function replace(){await Promise.all([...peers.values()].map(syncTracks));}
 by("leave").onclick=run(leave);
 by("mute").onclick=()=>{const t=mic.getAudioTracks()[0];t.enabled=!t.enabled;by("mute").textContent=t.enabled?"Выключить микрофон":"Включить микрофон";publishStatus();};
 async function stopShare(){
-  const old=screen;screen=null;
+  const old=screen;screen=null;broadcastId=null;for(const p of peers.values())p.subscribed=false;
   old?.getTracks().forEach(t=>t.stop());by("casting").hidden=true;by("preview").srcObject=null;
   by("share").textContent="Показать экран";publishStatus();await replace();
 }
@@ -353,17 +427,21 @@ async function pickScreen(){
     stream=await navigator.mediaDevices.getDisplayMedia({video:{displaySurface:"monitor",...videoLimits()},audio:true,systemAudio:"include",monitorTypeSurfaces:"include",surfaceSwitching:"include"});
   }catch(e){if(e.name==="NotAllowedError"){notify("Выбор источника отменён или доступ запрещён.");return;}throw e;}
   if(!voice || mic!==call){stream.getTracks().forEach(t=>t.stop());return;}
-  const old=screen;screen=stream;
+  const old=screen;screen=stream;if(!old)broadcastId=crypto.randomUUID();
   try{await replace();await updateQuality();}catch(e){screen=old;stream.getTracks().forEach(t=>t.stop());await replace();throw e;}
   old?.getTracks().forEach(t=>t.stop());
   const video=stream.getVideoTracks()[0];
   video.onended=run(()=>screen===stream && stopShare());
-  by("casting").hidden=false;by("preview").srcObject=new MediaStream([video]);
+  by("gameSound").disabled=!stream.getAudioTracks().length;by("gameSound").textContent="Выключить звук игры";by("casting").hidden=false;by("preview").srcObject=new MediaStream([video]);
   by("sourceName").textContent="Вы показываете: "+video.label+(stream.getAudioTracks().length?" · со звуком":" · без звука");
   by("share").textContent="Остановить показ";publishStatus();notify("");
 }
 by("share").onclick=run(()=>screen?stopShare():pickScreen());
 by("switchScreen").onclick=run(pickScreen);
+by("gameSound").onclick=()=>{
+  const track=screen?.getAudioTracks()[0];if(!track)return;
+  track.enabled=!track.enabled;by("gameSound").textContent=track.enabled?"Выключить звук игры":"Включить звук игры";
+};
 async function makePeer(other,self){
   const pc=new RTCPeerConnection({iceServers:ice,bundlePolicy:"max-bundle"});
   const p={pc,slots:[],nodes:[],pending:[],session:other.session};
@@ -382,11 +460,27 @@ async function makePeer(other,self){
       node.dataset.peer=other.id;run(()=>applyOutput(node,deaf))();
       if(e.transceiver===pc.getTransceivers()[0]){p.meter?.close();p.meter=meter(node.srcObject);}
     }
-    p.nodes.push(node);by("media").append(node);
     if(t.kind==="video"){
-      node.hidden=t.muted;
-      t.onmute=()=>node.hidden=true;t.onunmute=()=>node.hidden=false;
+      const player=el("figure","");player.className="streamPlayer";p.player=player;
+      node.controls=false;node.muted=true;
+      const bar=el("figcaption","");bar.append(el("strong",other.name));
+      const sound=el("button","Выключить звук трансляции");sound.onclick=()=>{p.gameMuted=!p.gameMuted;displayPlayer(p);sound.textContent=p.gameMuted?"Включить звук трансляции":"Выключить звук трансляции";};
+      const expand=el("button","Во весь экран");expand.className="expand";
+      player.onfullscreenchange=()=>expand.textContent=document.fullscreenElement===player?"Свернуть":"Во весь экран";
+      expand.onclick=async()=>{
+        if(player.classList.contains("theater") || document.fullscreenElement===player){collapsePlayer(player);return;}
+        if(!host && player.requestFullscreen){
+          try{await player.requestFullscreen();return;}catch{/* Expand inside the window when fullscreen is unavailable. */}
+        }
+        player.classList.add("theater");expand.textContent="Свернуть";if(host)host.postMessage("stream:expand");
+      };
+      const close=el("button","Закрыть");close.onclick=()=>toggleWatch(p,false);
+      bar.append(sound,expand,close);player.append(node,bar);by("media").append(player);p.nodes.push(player);
+    }else{
+      if(e.transceiver!==pc.getTransceivers()[0])p.gameAudio=node;
+      p.nodes.push(node);by("media").append(node);
     }
+    displayPlayer(p);
     node.play().catch(()=>{node.controls=true;});
   };
   if(user.id<other.id){

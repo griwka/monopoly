@@ -6,6 +6,7 @@ using System.Linq;
 using System.Net;
 using System.Net.Security;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Threading.Tasks;
@@ -24,9 +25,95 @@ internal class RadioWindow : Form {
     };
     static Stream Resource(string name) { return Assembly.GetExecutingAssembly().GetManifestResourceStream(name); }
 
-    public RadioWindow() {
+    [DllImport("dwmapi.dll")]
+    static extern int DwmSetWindowAttribute(IntPtr handle,int attribute,ref int value,int size);
+    [DllImport("user32.dll", EntryPoint="GetWindowLongW")]
+    static extern int GetWindowStyle(IntPtr handle,int index);
+    [DllImport("user32.dll", EntryPoint="SetWindowLongW")]
+    static extern int SetWindowStyle(IntPtr handle,int index,int style);
+    [DllImport("user32.dll")]
+    static extern bool SetWindowPos(IntPtr handle,IntPtr after,int x,int y,int width,int height,uint flags);
+    int savedStyle;
+    Rectangle savedBounds;
+    FormWindowState savedState;
+    void ExpandPlayer(bool expand) {
+        if(expand == (savedStyle != 0)) return;
+        if(expand) {
+            var display = Screen.FromHandle(Handle).Bounds;
+            savedState = WindowState;
+            savedBounds = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
+            WindowState = FormWindowState.Normal;
+            savedStyle = GetWindowStyle(Handle,-16);
+            SetWindowStyle(Handle,-16,savedStyle & ~0x00CF0000);
+            SetWindowPos(Handle,IntPtr.Zero,display.X,display.Y,display.Width,display.Height,0x24);
+        } else {
+            SetWindowStyle(Handle,-16,savedStyle);
+            var r = savedBounds;
+            SetWindowPos(Handle,IntPtr.Zero,r.X,r.Y,r.Width,r.Height,0x24);
+            savedStyle = 0;
+            WindowState = savedState;
+        }
+    }
+
+    readonly Dictionary<string,string> downloads = new Dictionary<string,string>();
+    readonly HashSet<string> saving = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    static string SafeFileName(string name) {
+        foreach(char ch in Path.GetInvalidFileNameChars()) name = name.Replace(ch,'_');
+        name = name.Substring(0,Math.Min(name.Length,150)).Trim().TrimEnd('.');
+        if(name.Length == 0) return "Вложение";
+        if(System.Text.RegularExpressions.Regex.IsMatch(name,@"^(CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³]) *(\.|$)",System.Text.RegularExpressions.RegexOptions.IgnoreCase)) name = "_" + name;
+        return name;
+    }
+    void HandleDownload(object sender, CoreWebView2DownloadStartingEventArgs e) {
+        var core = (CoreWebView2)sender;
+        var operation = e.DownloadOperation;
+        e.Handled = true;
+        string name;
+        if(!downloads.TryGetValue(operation.Uri,out name)) { e.Cancel = true; return; }
+        downloads.Remove(operation.Uri);
+        try {
+            string folder = core.Profile.DefaultDownloadFolderPath;
+            string path = Path.Combine(folder,name);
+            for(int i=1;File.Exists(path) || Directory.Exists(path) || saving.Contains(path);i++)
+                path = Path.Combine(folder,Path.GetFileNameWithoutExtension(name)+" ("+i+")"+Path.GetExtension(name));
+            e.ResultFilePath = path;
+            saving.Add(path);
+            operation.StateChanged += delegate {
+                if(operation.State == CoreWebView2DownloadState.InProgress) return;
+                saving.Remove(path);
+                if(!view.IsDisposed) core.PostWebMessageAsString(operation.State == CoreWebView2DownloadState.Completed ?
+                    "notice:Сохранено в папку загрузок: "+Path.GetFileName(path) : "notice:Не удалось сохранить файл. Проверь место в папке загрузок.");
+            };
+        } catch(Exception) {
+            e.Cancel = true;
+            core.PostWebMessageAsString("notice:Не удалось сохранить файл в папку загрузок.");
+        }
+    }
+
+    protected override void OnHandleCreated(EventArgs e) {
+        base.OnHandleCreated(e);
+        int dark=1, titleColor=0x202019;
+        DwmSetWindowAttribute(Handle,20,ref dark,sizeof(int));
+        DwmSetWindowAttribute(Handle,35,ref titleColor,sizeof(int));
+    }
+
+    readonly bool testWindow;
+    protected override bool ShowWithoutActivation { get { return testWindow; } }
+    public RadioWindow(bool testWindow) {
+        this.testWindow = testWindow;
+        Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        BackColor=Color.FromArgb(32,32,39);
         Text = "Рация"; Width = 1120; Height = 760; MinimumSize = new Size(720,480);
         StartPosition = FormStartPosition.CenterScreen;
+        if(testWindow) {
+            var monitor = Screen.AllScreens.FirstOrDefault(x=>x.DeviceName.EndsWith(@"\DISPLAY2",StringComparison.OrdinalIgnoreCase))
+                       ?? Screen.AllScreens.FirstOrDefault(x=>!x.Primary);
+            if(monitor == null) throw new InvalidOperationException("Для оконной проверки подключи второй монитор.");
+            var area = monitor.WorkingArea;
+            StartPosition = FormStartPosition.Manual;
+            Size = new Size(Math.Min(Width,area.Width),Math.Min(Height,area.Height));
+            Location = new Point(area.Left+(area.Width-Width)/2,area.Top+(area.Height-Height)/2);
+        }
         using (var stream = Resource("radio.root"))
         using (var data = new MemoryStream()) {
             stream.CopyTo(data); root = new X509Certificate2(data.ToArray());
@@ -88,6 +175,30 @@ internal class RadioWindow : Form {
             if (startupError != null) throw startupError;
         }
         var core = view.CoreWebView2;
+        if(testWindow) {
+            core.IsMuted=true;
+            string downloadsFolder = Path.Combine(core.Environment.UserDataFolder,"TestDownloads");
+            Directory.CreateDirectory(downloadsFolder);
+            core.Profile.DefaultDownloadFolderPath=downloadsFolder;
+        }
+        core.Settings.IsStatusBarEnabled=false;
+        core.Settings.AreBrowserAcceleratorKeysEnabled=false;
+        core.DownloadStarting+=HandleDownload;
+        core.WebMessageReceived+=(s,e)=>{
+            if(!e.Source.StartsWith(Local,StringComparison.Ordinal)) return;
+            string message=e.TryGetWebMessageAsString();
+            if(message=="stream:expand" || message=="stream:restore") ExpandPlayer(message=="stream:expand");
+            else if(message.StartsWith("save\n",StringComparison.Ordinal)) {
+                string[] fields=message.Split(new[]{'\n'},3);
+                Guid blobId;
+                string prefix="blob:"+Local;
+                if(fields.Length!=3 || !fields[1].StartsWith(prefix,StringComparison.Ordinal) ||
+                   !Guid.TryParseExact(fields[1].Substring(prefix.Length),"D",out blobId)) return;
+                downloads[fields[1]]=SafeFileName(fields[2]);
+                core.PostWebMessageAsString("ready:"+fields[1]);
+            }
+        };
+        core.NavigationStarting+=(s,e)=>{if(e.Uri.StartsWith(Local,StringComparison.Ordinal)){ExpandPlayer(false);downloads.Clear();}};
         core.Settings.AreHostObjectsAllowed = false;
         core.Settings.AreDefaultContextMenusEnabled = false;
         core.NavigationStarting += (s,e) => { if(!e.Uri.StartsWith(Local,StringComparison.Ordinal)) e.Cancel = true; };
@@ -143,9 +254,12 @@ internal class RadioWindow : Form {
         } finally { deferral.Complete(); }
     }
     [STAThread]
-    static void Main() {
+    static int Main(string[] args) {
         ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
         Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
-        Application.Run(new RadioWindow());
+        bool testWindow=Array.IndexOf(args,"--test-window")>=0;
+        if(testWindow && (Screen.AllScreens.Length<2 || String.IsNullOrEmpty(Environment.GetEnvironmentVariable("WEBVIEW2_USER_DATA_FOLDER")))) return 2;
+        Application.Run(new RadioWindow(testWindow));
+        return 0;
     }
 }

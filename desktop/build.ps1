@@ -13,7 +13,7 @@ New-Item -Force -ItemType Directory $out | Out-Null
 $core = "$sdk/lib/net462/Microsoft.Web.WebView2.Core.dll"
 $forms = "$sdk/lib/net462/Microsoft.Web.WebView2.WinForms.dll"
 $assets = Get-ChildItem ../public -File | ForEach-Object { "/resource:$($_.FullName),ui.$($_.Name)" }
-& "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /win32manifest:Radio.manifest /target:winexe /platform:x64 /codepage:65001 "/out:$out/Radio.exe" "/r:$core" "/r:$forms" /r:System.Windows.Forms.dll /r:System.Drawing.dll /resource:server-root.crt,radio.root @assets Radio.cs
+& "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /win32icon:Radio.ico /win32manifest:Radio.manifest /target:winexe /platform:x64 /codepage:65001 "/out:$out/Radio.exe" "/r:$core" "/r:$forms" /r:System.Windows.Forms.dll /r:System.Drawing.dll /resource:server-root.crt,radio.root @assets Radio.cs
 if ($LASTEXITCODE) { throw 'Compilation failed' }
 foreach ($file in @($core,$forms,"$sdk/runtimes/win-x64/native/WebView2Loader.dll")) {
     $target = Join-Path $out ([IO.Path]::GetFileName($file))

@@ -21,8 +21,12 @@
   </aside>
   <main>
     <header><button id="menu" aria-label="Каналы" aria-expanded="false">☰</button><span class="hash" aria-hidden="true">#</span><h2 id="title">Главная</h2></header>
-    <section id="controls" hidden><strong id="callName"></strong><div><button id="mute">Выключить микрофон</button><button id="deafen">Выключить звук</button><label>Качество <select id="quality" aria-label="Качество демонстрации"></select></label><button id="share">Показать экран</button><button id="leave">Выйти из звонка</button></div><div id="callPeople" aria-label="Участники звонка"></div>
-      <figure id="casting" hidden><video id="preview" muted autoplay playsinline></video><figcaption id="sourceName"></figcaption><button id="switchScreen">Сменить источник</button></figure>
+    <section id="controls" hidden>
+      <div class="callHead"><strong id="callName"></strong><button id="leave">Выйти из звонка</button></div>
+      <div class="callTools"><button id="mute">Выключить микрофон</button><button id="deafen">Выключить звук</button><button id="share">Показать экран</button></div>
+      <details class="streamOptions"><summary>Качество трансляции</summary><select id="quality" aria-label="Качество демонстрации"></select></details>
+      <div id="callPeople" aria-label="Участники звонка"></div>
+      <figure id="casting" hidden><video id="preview" muted autoplay playsinline></video><figcaption id="sourceName"></figcaption><span id="viewerCount"></span><button id="gameSound">Выключить звук игры</button><button id="switchScreen">Сменить источник</button></figure>
     </section>
     <section id="media"></section><section id="history" aria-label="История сообщений"></section>
     <p id="notice" role="status"></p>
@@ -33,7 +37,8 @@
     <label>Название сервера<input id="serverName" maxlength="50" required></label><button>Сохранить название</button>
     <label>Канал<select id="editRoom"></select></label><label>Название канала<input id="roomName" maxlength="50"></label>
     <button id="saveRoom" type="button">Переименовать канал</button>
-    <button id="rotate" type="button">Заменить код приглашения</button><p id="managed" role="status"></p>
+    <button id="rotate" type="button">Заменить код приглашения</button>
+    <div id="confirmRotate" hidden><p>Прежний код перестанет работать.</p><div class="row"><button id="cancelRotate" type="button">Отмена</button><button id="acceptRotate" type="button">Заменить код</button></div></div><p id="managed" role="status"></p>
   </form></dialog>
   <dialog id="verifyDialog" aria-labelledby="codeTitle"><div class="fields">
     <h2 id="codeTitle">Проверка звонка</h2><p>Оба откройте карточку друг друга и сравните все группы через другой доверенный канал. Если код отличается, завершите звонок.</p>
