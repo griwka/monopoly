@@ -1,3 +1,11 @@
 radio.scanervilok.duckdns.org {
     reverse_proxy 127.0.0.1:8765
 }
+
+https://94.141.103.161:8443 {
+    tls internal
+    reverse_proxy /api/* 127.0.0.1:8765
+    @other not path /api/*
+    respond @other 404
+}
+

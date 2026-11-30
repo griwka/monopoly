@@ -5,7 +5,7 @@ if [ ! -e /etc/squad-radio.env ]; then
     relay=$(openssl rand -hex 32)
     access=$(openssl rand -hex 24)
     printf 'SQUAD_ACCESS=%s\nSQUAD_TURN_SECRET=%s\n' "$access" "$relay" > /etc/squad-radio.env
-    printf '%s\n' 'SQUAD_ICE=[{"urls":"stun:radio.scanervilok.duckdns.org:3478"}]' 'SQUAD_TURN_URLS=turn:radio.scanervilok.duckdns.org:3478?transport=udp,turn:radio.scanervilok.duckdns.org:3478?transport=tcp' >> /etc/squad-radio.env
+    printf '%s\n' 'SQUAD_ICE=[{"urls":"stun:94.141.103.161:3478"}]' 'SQUAD_TURN_URLS=turn:94.141.103.161:3478?transport=udp,turn:94.141.103.161:3478?transport=tcp' >> /etc/squad-radio.env
 fi
 umask 022
 install -m 644 deploy/squad-radio.service /etc/systemd/system/

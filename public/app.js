@@ -4,7 +4,12 @@ const notify = text => { by("notice").textContent = text; };
 let token = localStorage.radioToken || "", user, sid, rid, voice, mic, screen, ice, channels = [];
 let version = 0, polling = false, promptAction, lastChat, lastNav;
 const invitation = new URLSearchParams(location.hash.slice(1));
-const invited = invitation.get("join");
+let invited = invitation.get("join");
+const desktop = location.hostname === "radio.invalid";
+function parseInvite(input){
+  if(!input.includes("#"))return {join:input.trim()};
+  return Object.fromEntries(new URLSearchParams(input.split("#")[1]));
+}
 const peers = new Map();
 async function api(action, data = {}) {
   const res = await fetch("/api/" + action, {method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({sid,...data})});
@@ -14,7 +19,7 @@ async function api(action, data = {}) {
 }
 function run(fn) { return (...args) => Promise.resolve().then(()=>fn(...args)).catch(err=>notify(err.message)); }
 function ask(title, action, kind=false, cancel=true) {
-  promptAction=action; by("promptTitle").textContent=title; by("kind").hidden=!kind;
+  by("inviteField").hidden=true;promptAction=action; by("promptTitle").textContent=title; by("kind").hidden=!kind;
   by("error").textContent=""; by("value").value=""; by("cancel").hidden=!cancel;
   by("dialog").showModal(); by("value").focus();
 }
@@ -42,8 +47,8 @@ async function selectSpace(id) {
 }
 by("servers").onchange=run(e=>selectSpace(Number(e.target.value)));
 by("create").onclick=()=>ask("Название сервера",async name=>{const s=await api("create",{name});return ()=>spaces(s.id);});
-by("join").onclick=()=>ask("Код приглашения",async invite=>{const s=await api("join",{invite});return ()=>spaces(s.id);});
-by("invite").onclick=run(async()=>{const {invite}=await api("invite");const url=new URL("/",location.origin);url.hash=new URLSearchParams({join:invite});try{await navigator.clipboard.writeText(url.href);notify("Ссылка приглашения скопирована.");}catch{notify(url.href);}});
+by("join").onclick=()=>ask("Код приглашения",async invite=>{const s=await api("join",{invite:parseInvite(invite).join});return ()=>spaces(s.id);});
+by("invite").onclick=run(async()=>{const {invite}=await api("invite");const url=new URL("/",location.origin);url.hash=new URLSearchParams({join:invite});const value=desktop ? invite : url.href;try{await navigator.clipboard.writeText(value);notify(desktop ? "Код приглашения скопирован." : "Ссылка приглашения скопирована.");}catch{notify(value);}});
 by("add").onclick=()=>ask("Название канала",async name=>{await api("room",{name,kind:by("kind").value});return refresh;},true);
 by("composer").onsubmit=e=>{e.preventDefault();run(async()=>{
   const text=by("message").value;if(!text.trim())return;
@@ -175,6 +180,13 @@ async function enter(){
 }
 async function start(){
   if(token){try{await enter();return;}catch(e){if(e.message!=="Войдите заново")throw e;}}
-  ask("Как тебя называть?",async name=>{token=(await api("register",{name,invite:invited || invitation.get("access")})).token;localStorage.radioToken=token;return enter;},false,false);
+  ask("Как тебя называть?",async name=>{
+    const entered=parseInvite(by("inviteInput").value);
+    const invite=invitation.get("join") || invitation.get("access") || entered.access || entered.join;
+    token=(await api("register",{name,invite})).token;
+    localStorage.radioToken=token;invited=invitation.get("join") || entered.join;
+    return enter;
+  },false,false);
+  by("inviteField").hidden=Boolean(invited || invitation.get("access"));
 }
 run(start)();setInterval(run(refresh),1100);

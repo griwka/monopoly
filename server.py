@@ -42,6 +42,7 @@ def dispatch(db, action, data, token):
     if action == "register":
         gate = os.getenv("SQUAD_ACCESS")
         if gate:
+            check(data.get("invite"), "Вставь код или ссылку приглашения.")
             invite = field(data, "invite", 128)
             allowed = secrets.compare_digest(invite.encode(), gate.encode()) or db.execute(
                 "SELECT 1 FROM spaces WHERE invite=?", (invite,)
