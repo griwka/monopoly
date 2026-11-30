@@ -213,6 +213,25 @@ function statusChannel(p,channel){
     try{const flags=JSON.parse(e.data);p.flags={muted:flags.muted===true,deaf:flags.deaf===true,sharing:flags.sharing===true};}catch{}
   };
 }
+async function showCallCode(id,name){
+  const peer=peers.get(id);
+  if(!peer || peer.pc.connectionState!=="connected")throw Error("Дождись подключения собеседника.");
+  const stats=await peer.pc.getStats();
+  const transport=[...stats.values()].find(s=>s.type==="transport" && s.dtlsState==="connected");
+  const pair=[transport?.localCertificateId,transport?.remoteCertificateId].map(key=>{
+    const cert=stats.get(key);
+    if(cert?.fingerprintAlgorithm?.toLowerCase()!=="sha-256" || !/^(?:[0-9a-f]{2}:){31}[0-9a-f]{2}$/i.test(cert.fingerprint))
+      throw Error("Сертификаты этого соединения пока недоступны.");
+    return cert.fingerprint.toUpperCase();
+  });
+  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(pair.sort().join("|")));
+  if(peers.get(id)!==peer || peer.pc.connectionState!=="connected")return;
+  by("codeTitle").textContent="Проверка связи с "+name;
+  by("callCode").textContent=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,"0")).join("").toUpperCase().match(/.{8}/g).join(" ");
+  by("verifyDialog").dataset.peer=id;
+  by("verifyDialog").showModal();
+}
+by("closeVerify").onclick=()=>by("verifyDialog").close();
 function showPeople(people){
   const members=people.filter(p=>p.rid===voice);
   for(const [id,card] of callCards)if(!members.some(p=>p.id===id)){card.remove();callCards.delete(id);}
@@ -226,6 +245,7 @@ function showPeople(people){
       slider.type="range";slider.min=0;slider.max=100;slider.value=localStorage.getItem("radioMix."+p.id)??100;
       value.textContent=slider.value+"%";slider.oninput=run(async()=>{localStorage.setItem("radioMix."+p.id,slider.value);value.textContent=slider.value+"%";await routeOutput();});
       label.append(value,slider);info.append(label);
+      const verify=el("button","Сверить код");verify.onclick=run(()=>showCallCode(p.id,p.name));info.append(verify);
     }by("callPeople").append(card);callCards.set(p.id,card);
   }
 }
@@ -258,6 +278,7 @@ setupSound({
 by("deafen").onclick=run(async()=>{deaf=!deaf;publishStatus();await routeOutput();});
 function dispose(id){
   const p=peers.get(id);if(!p)return;
+  if(by("verifyDialog").dataset.peer===String(id))by("verifyDialog").close();
   p.meter?.close();p.pc.close();for(const node of p.nodes)node.remove();peers.delete(id);
 }
 async function leave(){

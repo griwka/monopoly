@@ -35,6 +35,9 @@
     <button id="saveRoom" type="button">Переименовать канал</button>
     <button id="rotate" type="button">Заменить код приглашения</button><p id="managed" role="status"></p>
   </form></dialog>
+  <dialog id="verifyDialog" aria-labelledby="codeTitle"><div class="fields">
+    <h2 id="codeTitle">Проверка звонка</h2><p>Оба откройте карточку друг друга и сравните все группы через другой доверенный канал. Если код отличается, завершите звонок.</p>
+    <code id="callCode"></code><button id="closeVerify">Закрыть</button></div></dialog>
   <dialog id="soundDialog" aria-labelledby="soundTitle"><div class="fields">
     <div class="settingsHead"><h2 id="soundTitle">Голос и звук</h2><button id="closeSound" aria-label="Закрыть">×</button></div>
     <label>Микрофон<select id="inputDevice"></select></label>

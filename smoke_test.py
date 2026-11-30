@@ -64,6 +64,12 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as pw:
         b.locator("#history").get_by_text("Проверка связи").wait_for()
         for page in (a,b):page.get_by_role("button",name="◖ Игровая").click()
         for page in (a,b):page.wait_for_function("pcs.some(p=>p.connectionState==='connected')",timeout=20000)
+        for pg in (a,b):
+            pg.get_by_role("button",name="Сверить код").click()
+            pg.locator("#verifyDialog").wait_for()
+        code_a=a.locator("#callCode").inner_text()
+        assert len(code_a.replace(" ",""))==64 and code_a==b.locator("#callCode").inner_text()
+        for pg in (a,b):pg.locator("#closeVerify").click()
         a.get_by_text("Выключить микрофон",exact=True).click()
         b.locator("#callPeople").get_by_text("Микрофон выкл.",exact=True).wait_for()
         slider=a.locator("#callPeople input[type=range]").first
