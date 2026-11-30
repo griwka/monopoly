@@ -21,7 +21,7 @@
   </aside>
   <main>
     <header><button id="menu" aria-label="Каналы" aria-expanded="false">☰</button><span class="hash" aria-hidden="true">#</span><h2 id="title">Главная</h2></header>
-    <section id="controls" hidden><strong id="callName"></strong><div><button id="mute">Выключить микрофон</button><button id="deafen">Выключить звук</button><button id="share">Показать экран</button><button id="leave">Выйти из звонка</button></div><div id="callPeople" aria-label="Участники звонка"></div>
+    <section id="controls" hidden><strong id="callName"></strong><div><button id="mute">Выключить микрофон</button><button id="deafen">Выключить звук</button><label>Качество <select id="quality" aria-label="Качество демонстрации"></select></label><button id="share">Показать экран</button><button id="leave">Выйти из звонка</button></div><div id="callPeople" aria-label="Участники звонка"></div>
       <figure id="casting" hidden><video id="preview" muted autoplay playsinline></video><figcaption id="sourceName"></figcaption><button id="switchScreen">Сменить источник</button></figure>
     </section>
     <section id="media"></section><section id="history" aria-label="История сообщений"></section>
@@ -42,7 +42,7 @@
   <dialog id="dialog" aria-labelledby="promptTitle"><form id="entry">
     <div class="dialogArt"><canvas class="landscape" aria-hidden="true"></canvas><span>Рация</span></div>
     <div class="fields"><h2 id="promptTitle"></h2><input id="value" required autocomplete="off" aria-labelledby="promptTitle">
-    <label id="inviteField" hidden>Код или ссылка приглашения<input id="inviteInput" autocomplete="off" placeholder="Вставь приглашение друга"></label>
+    <label id="inviteField" hidden>Приглашение (необязательно)<input id="inviteInput" autocomplete="off" placeholder="Вставь приглашение друга"></label>
     <select id="kind" aria-label="Тип канала" hidden><option value="text">Текстовый канал</option><option value="voice">Голосовой канал</option></select>
     <p id="error" role="alert"></p><div class="row"><button type="button" id="cancel">Отмена</button><button class="primary">Продолжить</button></div></div>
   </form></dialog>

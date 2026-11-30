@@ -94,15 +94,7 @@ internal class RadioWindow : Form {
         core.NewWindowRequested += (s,e) => { e.Handled = true; };
         core.AddWebResourceRequestedFilter(Local+"*",CoreWebView2WebResourceContext.All);
         core.WebResourceRequested += HandleResource;
-        string start = Local;
-        var privateFile = Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Radio-private.url");
-        if(File.Exists(privateFile)) {
-            foreach(var line in File.ReadAllLines(privateFile)) {
-                var match = System.Text.RegularExpressions.Regex.Match(line,@"^URL=https://[^/]+/#access=([a-f0-9]{48})$");
-                if(match.Success) start += "#access=" + match.Groups[1].Value;
-            }
-        }
-        core.Navigate(start);
+        core.Navigate(Local);
     }
     bool Verify(object sender,X509Certificate cert,X509Chain supplied,SslPolicyErrors errors) {
         if(cert==null || supplied==null || (errors & ~SslPolicyErrors.RemoteCertificateChainErrors)!=0) return false;

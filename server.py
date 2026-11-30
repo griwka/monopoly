@@ -21,6 +21,7 @@ signals = {}
 def initialize():
     with closing(sqlite3.connect(DB)) as db:
         db.executescript("""
+        CREATE TABLE IF NOT EXISTS recent_registrations(created INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,name TEXT,token TEXT UNIQUE);
         CREATE TABLE IF NOT EXISTS spaces(id INTEGER PRIMARY KEY,name TEXT,owner INTEGER,invite TEXT UNIQUE);
         CREATE TABLE IF NOT EXISTS members(uid INTEGER,sid INTEGER,PRIMARY KEY(uid,sid));
@@ -40,15 +41,19 @@ def field(data, key, limit):
 
 def dispatch(db, action, data, token):
     if action == "register":
-        gate = os.getenv("SQUAD_ACCESS")
-        if gate:
-            check(data.get("invite"), "Вставь код или ссылку приглашения.")
-            invite = field(data, "invite", 128)
-            allowed = secrets.compare_digest(invite.encode(), gate.encode()) or db.execute(
+        name = field(data,"name",40)
+        if data.get("invite"):
+            invite = field(data,"invite",128)
+            legacy = os.getenv("SQUAD_ACCESS","")
+            allowed = secrets.compare_digest(invite.encode(),legacy.encode()) or db.execute(
                 "SELECT 1 FROM spaces WHERE invite=?", (invite,)
             ).fetchone()
-            check(allowed, "Для регистрации откройте ссылку приглашения.")
-        name = field(data,"name",40)
+            check(allowed, "Приглашение не найдено. Можно продолжить только с ником.")
+        now = int(time.time())
+        db.execute("DELETE FROM recent_registrations WHERE created <= ?", (now-60,))
+        check(db.execute("SELECT count(*) FROM recent_registrations").fetchone()[0] < 30,
+              "Много новых регистраций. Попробуй через минуту.")
+        db.execute("INSERT INTO recent_registrations VALUES(?)", (now,))
         key = secrets.token_urlsafe(32)
         db.execute("INSERT INTO users(name,token) VALUES(?,?)",(name,key))
         return {"token":key}

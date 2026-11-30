@@ -221,6 +221,41 @@ async function connect(c){
   by("mute").textContent="Выключить микрофон";by("share").textContent="Показать экран";
   await refresh();
 }
+const presets={
+  low:{width:854,height:480,fps:20,mbps:1},
+  normal:{width:1280,height:720,fps:30,mbps:2.5},
+  high:{width:1920,height:1080,fps:30,mbps:4},
+  smooth:{width:1920,height:1080,fps:60,mbps:6}
+};
+const quality=by("quality");
+for(const [key,preset] of Object.entries(presets)){
+  quality.add(new Option(preset.height+"p · "+preset.fps+" FPS · "+preset.mbps+" Мбит/с",key));
+}
+quality.value=Object.hasOwn(presets,localStorage.radioQuality)?localStorage.radioQuality:"normal";
+function videoLimits(){
+  const {width,height,fps}=presets[quality.value];
+  return {width:{ideal:width,max:width},height:{ideal:height,max:height},frameRate:{ideal:fps,max:fps}};
+}
+async function limitSender(peer){
+  const sender=peer.slots[1]?.sender;
+  if(!sender?.track || peer.pc.signalingState!=="stable" || !peer.pc.remoteDescription)return;
+  const params=sender.getParameters();
+  if(!params.encodings?.length)return;
+  const {mbps,fps}=presets[quality.value];
+  for(const encoding of params.encodings){encoding.maxBitrate=mbps*1000000;encoding.maxFramerate=fps;}
+  await sender.setParameters(params);
+}
+async function updateQuality(){
+  if(!screen)return;
+  await screen.getVideoTracks()[0].applyConstraints(videoLimits());
+  for(const peer of peers.values())await limitSender(peer);
+}
+quality.onchange=run(async()=>{
+  quality.disabled=true;
+  try{await updateQuality();localStorage.radioQuality=quality.value;}
+  catch(e){quality.value=localStorage.radioQuality||"normal";await updateQuality();throw e;}
+  finally{quality.disabled=false;}
+});
 function tracks(){return [mic?.getAudioTracks()[0],screen?.getVideoTracks()[0],screen?.getAudioTracks()[0]];}
 async function replace(){
   for(const p of peers.values())await Promise.all(p.slots.map((s,i)=>s.sender.replaceTrack(tracks()[i]||null)));
@@ -236,11 +271,11 @@ async function pickScreen(){
   const call=mic;
   let stream;
   try{
-    stream=await navigator.mediaDevices.getDisplayMedia({video:{displaySurface:"monitor",width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30,max:30}},audio:true,systemAudio:"include",monitorTypeSurfaces:"include",surfaceSwitching:"include"});
+    stream=await navigator.mediaDevices.getDisplayMedia({video:{displaySurface:"monitor",...videoLimits()},audio:true,systemAudio:"include",monitorTypeSurfaces:"include",surfaceSwitching:"include"});
   }catch(e){if(e.name==="NotAllowedError"){notify("Выбор источника отменён или доступ запрещён.");return;}throw e;}
   if(!voice || mic!==call){stream.getTracks().forEach(t=>t.stop());return;}
   const old=screen;screen=stream;
-  try{await replace();}catch(e){screen=old;stream.getTracks().forEach(t=>t.stop());await replace();throw e;}
+  try{await replace();await updateQuality();}catch(e){screen=old;stream.getTracks().forEach(t=>t.stop());await replace();throw e;}
   old?.getTracks().forEach(t=>t.stop());
   const video=stream.getVideoTracks()[0];
   video.onended=run(()=>screen===stream && stopShare());
@@ -296,6 +331,7 @@ async function synchronize(state){
         p.slots=p.pc.getTransceivers();p.slots.forEach(t=>t.direction="sendrecv");await replace();
         await p.pc.setLocalDescription(await p.pc.createAnswer());await p.signal({description:p.pc.localDescription});
       }
+      await limitSender(p);
       for(const c of p.pending)await p.pc.addIceCandidate(c);p.pending=[];
     } else if(candidate){if(p.pc.remoteDescription)await p.pc.addIceCandidate(candidate);else p.pending.push(candidate);}
   }
