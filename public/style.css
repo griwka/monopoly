@@ -175,3 +175,33 @@ article button img{width:24px;height:24px;vertical-align:middle;margin-right:6px
 .portrait{position:relative;background-size:cover!important;background-position:center!important}
 .portrait.decorated{font-size:0}.portrait::before{content:"";position:absolute;inset:-3px;background:var(--frame) center/contain no-repeat;pointer-events:none}
 #searchButton{margin-left:auto}#searchResults{max-height:52vh;overflow:auto;overflow-wrap:anywhere}#searchResults>p{margin-bottom:8px}#searchResults img{max-width:180px}
+.msgTools{display:flex;gap:4px;margin-top:3px}.msgTools button{font-size:11px;padding:2px 6px;background:transparent;color:var(--muted)}.react[aria-pressed=true]{color:var(--accent)}
+blockquote,#replyStrip{border-left:3px solid var(--accent);padding:3px 8px;margin:4px 0;color:var(--muted)}
+#typingState,#replyStrip{margin:0 20px;font-size:12px}#motionState{font-size:11px;color:var(--muted)}
+#motionState img,#messageActivity img,#typingState img{width:26px;height:26px;vertical-align:middle}#ringArt img{width:110px}
+.kitAction>img{width:17px;height:17px;vertical-align:middle;margin-right:5px}.rail .kitAction>img,#openPicker img,#soundSettings img,#composer button img{width:21px;height:21px;margin:0}
+#memberRows>div{display:grid;grid-template-columns:36px 1fr auto;align-items:center;gap:8px}#memberRows p{grid-column:2/-1}#memberRows{max-height:60vh;overflow:auto}
+#notice img,#transferArt img{width:32px;vertical-align:middle}
+[data-alo-motion=off] :is(#typingArt,#messageActivity,#motionState img,#ringArt img,#transferArt){visibility:hidden}
+.channelTitle small{color:var(--muted);font-size:11px}.channelIntro{margin:12px 0 22px}.channelIntro img{width:37px;padding:7px;background:var(--panel);border-radius:11px}.channelIntro h2{margin-top:8px;font-size:22px}
+#membersDialog{background:var(--side);border-left:1px solid var(--line);overflow:auto;min-width:0}#membersDialog .fields{padding:12px;gap:12px}
+#membersDialog .settingsHead h2{font-size:15px}#closeMembers{font-size:11px;padding:3px 6px}
+#memberRows h3{font-size:12px;color:var(--muted);margin:14px 0 5px}#memberRows details{padding:4px 0}#memberRows summary{cursor:pointer;display:flex;align-items:center;gap:8px}#memberRows summary .avatar{width:28px;height:28px}
+#memberRows details p{font-size:12px;margin:6px;color:var(--muted)}#storageSize{font-size:11px;color:var(--muted)}
+@media(min-width:1050px){body.withMembers{grid-template-columns:64px clamp(184px,18vw,235px) minmax(0,1fr) clamp(156px,16vw,208px)}}
+@media(max-width:1049px){#membersDialog:not([hidden]){position:fixed;right:0;top:57px;bottom:0;width:min(270px,75vw);z-index:4;box-shadow:-10px 0 30px #12101755}}
+.msgTools{opacity:0}.msgTools:has([aria-pressed=true]),article:hover .msgTools,article:focus-within .msgTools{opacity:1}
+@media(hover:none){.msgTools{opacity:1}}
+#profileButton{background:transparent;padding:4px}#soundSettings{margin-left:0}#profile{flex:1}
+#contacts{position:relative}#unreadDm:not(:empty){position:absolute;right:0;top:-2px;border-radius:8px;padding:1px 5px;background:var(--accent);color:var(--rail);font-size:10px}
+#directHistory section{padding:7px 0;border-bottom:1px solid var(--line)}#directHistory section>button{padding:2px 6px;font-size:12px}
+#friendsDialog:has(#directPane:not([hidden])){width:min(650px,95vw)}
+
+summary>img{width:16px;vertical-align:middle;margin:0 6px}#networkInfo{font-size:12px;color:var(--muted);grid-column:1/-1}#networkStats{white-space:pre-line}
+#soundDialog{width:min(720px,95vw);max-height:88vh}
+#soundDialog>.fields{display:grid;grid-template-columns:154px minmax(0,1fr);align-content:start;min-height:320px}
+#soundDialog .settingsHead,#soundMessage{grid-column:1/-1}
+#preferencesNav{align-self:start;display:grid;gap:4px}#preferencesNav button{display:flex;align-items:center;gap:8px;text-align:left;background:transparent;color:var(--muted)}
+#preferencesNav img{width:18px}#preferencesNav button[aria-pressed=true]{color:var(--text);background:var(--panel);box-shadow:inset 3px 0 var(--accent)}
+.prefPage{align-self:start;display:grid;gap:12px;min-width:0}.prefPage kbd{padding:1px 5px;background:var(--panel);border-radius:3px}
+@media(max-width:600px){#soundDialog>.fields{grid-template-columns:1fr}#preferencesNav{display:flex;overflow:auto}#preferencesNav button{font-size:12px;white-space:nowrap}#preferencesNav img{display:none}}

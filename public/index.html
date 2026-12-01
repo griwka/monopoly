@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#21212a"><title>Alo</title>
-  <link rel="stylesheet" href="style.css"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.png">
+  <link rel="stylesheet" href="alo-interactions.css"><link rel="stylesheet" href="style.css"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.png">
 </head>
 <body>
   <nav class="rail" aria-label="Серверы">
@@ -13,27 +13,27 @@
     <button id="join" class="railAction" aria-label="По коду" title="Войти по коду">↗</button>
   </nav>
   <aside class="sidebar">
-    <div class="banner"><span class="echoArt" aria-hidden="true"></span><span id="brandName" hidden>Alo</span><h1 id="spaceName">Alo</h1></div>
+    <div class="banner"><span class="echoArt" aria-hidden="true"></span><span id="brandName" hidden>Alo / пространство</span><h1 id="spaceName">Alo</h1></div>
     <button id="invite" hidden>Пригласить друзей</button>
     <nav id="channels" aria-label="Каналы"></nav>
     <button id="manage" hidden>Настройки сервера</button><button id="add" hidden>＋ Добавить канал</button>
-    <footer><span class="avatar" id="myAvatar">A</span><span id="profile">Alo</span><button id="soundSettings" aria-label="Настройки звука" title="Настройки звука">⚙</button></footer>
+    <footer><span class="avatar" id="myAvatar">A</span><span id="profile">Alo</span><button id="profileButton" aria-label="Мой профиль" title="Мой профиль">◎</button><button id="soundSettings" aria-label="Настройки звука" title="Настройки звука">⚙</button></footer>
   </aside>
   <main>
-    <header><button id="menu" aria-label="Каналы" aria-expanded="false">☰</button><span class="hash" aria-hidden="true">#</span><h2 id="title">Главная</h2><button hidden id="searchButton">Поиск по серверу</button></header>
+    <header><button id="menu" aria-label="Каналы" aria-expanded="false">☰</button><span class="hash" aria-hidden="true">#</span><div class="channelTitle"><h2 id="title">Главная</h2><small id="channelSpace"></small></div><span id="messageActivity" aria-hidden="true"></span><button hidden id="membersButton">Участники</button><button hidden id="searchButton">Поиск по серверу</button></header>
     <section id="controls" hidden>
-      <div class="callHead"><strong id="callName"></strong><span id="callSize" title="Участники в голосовом канале"></span><button id="leave">Выйти из звонка</button></div>
-      <div class="callTools"><button id="mute">Выключить микрофон</button><button id="deafen">Выключить звук</button><button id="share">Показать экран</button></div>
+      <div class="callHead"><span id="motionState" hidden></span><strong id="callName"></strong><span id="callSize" title="Участники в голосовом канале"></span><button id="leave">Выйти из звонка</button></div>
+      <div class="callTools"><button id="mute">Выключить микрофон</button><button id="deafen">Выключить звук</button><button id="camera">Камера</button><button id="share">Показать экран</button></div>
       <details class="streamOptions"><summary>Качество трансляции</summary><select id="quality" aria-label="Качество демонстрации"></select></details>
-      <div id="callPeople" aria-label="Участники звонка"></div>
-      <figure id="casting" hidden><video id="preview" muted autoplay playsinline></video><figcaption id="sourceName"></figcaption><span id="viewerCount"></span><button id="gameSound">Выключить звук игры</button><button id="switchScreen">Сменить источник</button></figure>
+      <details id="networkInfo"><summary>Соединение</summary><small id="networkStats">Измеряем…</small></details><div id="callPeople" aria-label="Участники звонка"></div>
+      <figure id="casting" hidden><video id="preview" muted autoplay playsinline></video><figcaption id="sourceName"></figcaption><span id="viewerCount"></span><button id="record">Записать свой показ</button><button id="gameSound">Выключить звук игры</button><button id="switchScreen">Сменить источник</button></figure>
     </section>
     <section id="media"></section><section id="history" aria-label="История сообщений"></section>
-    <p id="notice" role="status"></p>
-    <form id="composer" hidden><label class="paperclip" title="Прикрепить файл">＋<input id="file" type="file" aria-label="Прикрепить файл"></label><button type="button" id="openPicker" aria-label="Эмодзи и стикеры">☺</button><input id="message" maxlength="2000" placeholder="Написать сообщение" aria-label="Сообщение"><button title="Отправить" aria-label="Отправить">➤</button></form>
+    <span hidden id="transferArt"></span><p id="notice" role="status"></p>
+    <div id="typingState" hidden><span id="typingArt"></span><span id="typingNames"></span></div><div id="replyStrip" hidden>Ответ <span id="replyExcerpt"></span><button id="cancelReply">Отмена</button></div><form id="composer" hidden><label class="paperclip" title="Прикрепить файл">＋<input id="file" type="file" aria-label="Прикрепить файл"></label><button type="button" id="openPicker" aria-label="Эмодзи и стикеры">☺</button><input id="message" maxlength="2000" placeholder="Написать сообщение" aria-label="Сообщение"><button title="Отправить" aria-label="Отправить">➤</button></form>
   </main>
-  <dialog id="friendsDialog"><div class="fields"><div class="settingsHead"><h2>Друзья</h2><button id="closeFriends">Закрыть</button></div><input id="findFriend" placeholder="Поиск по имени" aria-label="Поиск по имени"><div id="contactsList"></div><section id="directPane" hidden><h3 id="directTitle"></h3><div id="directHistory"></div><form id="directForm"><input maxlength="2000" id="directText" required aria-label="Личное сообщение"><button>Отправить</button></form></section><p id="contactsError" role="status"></p></div></dialog>
-  <dialog id="searchDialog"><div class="fields"><div class="settingsHead"><h2>Поиск сообщений</h2><button id="closeSearch">Закрыть</button></div><form id="searchForm"><input required maxlength="160" id="query" aria-label="Текст сообщения"><button>Найти</button></form><div id="searchResults"></div></div></dialog><dialog id="picker"><div class="fields"><div class="settingsHead"><h2>Эмодзи и стикеры</h2><button id="closePicker" aria-label="Закрыть">×</button></div><div id="emoji"></div><h3>Стикеры</h3><div id="stickers"></div><p id="pickerError" role="status"></p></div></dialog>
+  <dialog id="deleteDialog"><div class="fields"><h2>Удалить сообщение у всех?</h2><div class="row"><button id="keepMessage">Оставить</button><button id="confirmDelete">Удалить</button></div></div></dialog><dialog id="ringDialog"><div class="fields"><div id="ringArt"></div><h2 id="ringName"></h2><div class="row"><button id="answer">Ответить на звонок</button><button id="hangup">Завершить вызов</button></div></div></dialog><dialog id="friendsDialog"><div class="fields"><div class="settingsHead"><h2>Друзья</h2><button id="closeFriends">Закрыть</button></div><input id="findFriend" placeholder="Поиск по имени" aria-label="Поиск по имени"><select id="friendFilter" aria-label="Фильтр друзей"><option value="">Все контакты</option><option value="friend">Мои друзья</option><option value="received">Входящие заявки</option><option value="sent">Отправленные заявки</option></select><div id="contactsList"></div><section id="directPane" hidden><h3 id="directTitle"></h3><div id="directHistory"></div><div id="directReply" hidden><span></span><button id="clearDirectReply">Отмена</button></div><form id="directForm"><label class="paperclip" title="Отправить файл">＋<input id="directFile" type="file" aria-label="Файл в личное сообщение"></label><input maxlength="2000" id="directText" required aria-label="Личное сообщение"><button>Отправить</button></form></section><p id="contactsError" role="status"></p></div></dialog>
+  <aside id="membersDialog" aria-label="Участники" hidden><div class="fields"><div class="settingsHead"><h2>Участники сервера</h2><button id="closeMembers">Закрыть</button></div><div id="memberRows"></div><small id="storageSize"></small></div></aside><dialog id="searchDialog"><div class="fields"><div class="settingsHead"><h2>Поиск сообщений</h2><button id="closeSearch">Закрыть</button></div><form id="searchForm"><input required maxlength="160" id="query" aria-label="Текст сообщения"><button>Найти</button></form><div id="searchResults"></div><div id="searchContext" hidden></div></div></dialog><dialog id="picker"><div class="fields"><div class="settingsHead"><h2>Эмодзи и стикеры</h2><button id="closePicker" aria-label="Закрыть">×</button></div><div id="emoji"></div><h3>Стикеры</h3><div id="stickers"></div><p id="pickerError" role="status"></p></div></dialog>
   <dialog id="manageDialog"><form id="management" class="fields">
     <div class="settingsHead"><h2>Настройки сервера</h2><button type="button" id="closeManage">Закрыть</button></div>
     <label>Название сервера<input id="serverName" maxlength="50" required></label><button>Сохранить название</button>
@@ -46,8 +46,9 @@
     <h2 id="codeTitle">Проверка звонка</h2><p>Оба откройте карточку друг друга и сравните все группы через другой доверенный канал. Если код отличается, завершите звонок.</p>
     <code id="callCode"></code><button id="closeVerify">Закрыть</button></div></dialog>
   <dialog id="soundDialog" aria-labelledby="soundTitle"><div class="fields">
-    <div class="settingsHead"><h2 id="soundTitle">Голос и звук</h2><button id="closeSound" aria-label="Закрыть">×</button></div>
-    <label>Микрофон<select id="inputDevice"></select></label>
+    <div class="settingsHead"><h2 id="soundTitle">Настройки</h2><button id="closeSound" aria-label="Закрыть">×</button></div>
+    <nav id="preferencesNav" aria-label="Разделы настроек"></nav><div id="audioPage" class="prefPage">
+    <label class="toggle"><input id="ptt" type="checkbox"> Говорить, удерживая V в окне Alo</label><label>Микрофон<select id="inputDevice"></select></label>
     <label>Усиление микрофона (0–200%)<input id="inputLevel" type="range" min="0" max="200"></label><button id="micTest">Проверить микрофон</button><progress id="level" max="1" value="0" aria-label="Уровень микрофона"></progress>
     <label>Наушники или динамики<select id="outputDevice"></select></label>
     <button id="testOutput">Проверить наушники</button>
@@ -55,13 +56,13 @@
     <label class="toggle"><input type="checkbox" id="noise">Шумоподавление RNNoise</label>
     <label class="toggle"><input type="checkbox" id="echo">Подавление эха</label>
     <label class="toggle"><input type="checkbox" id="gain">Автоматическая громкость микрофона</label>
-    <details><summary>Оформление и звуки Alo</summary><div class="customize"><label>Тема<select id="theme"></select></label><label>Аватар профиля<select id="avatar"></select></label><label>Рамка аватара<select id="frame"></select></label><label>Обложка каналов на этом устройстве<select id="cover"></select></label><label>Звуки событий<input id="cueVolume" type="range" min="0" max="25"></label></div></details><p id="soundMessage" role="status"></p></div></dialog>
+    </div><section id="appearance" class="prefPage" hidden><div class="customize"><label><input id="motionEnabled" type="checkbox"> Анимации интерфейса</label><label>Тема<select id="theme"></select></label><label>Аватар профиля<select id="avatar"></select></label><label>Рамка аватара<select id="frame"></select></label><label>Обложка каналов на этом устройстве<select id="cover"></select></label></div></section><section id="alertsPage" class="prefPage" hidden><label><input id="notifications" type="checkbox"> Уведомления вне окна Alo</label><label>Громкость звуков событий<input id="cueVolume" type="range" min="0" max="25"></label></section><section id="accountDetails" class="prefPage" hidden><form id="accountForm" class="customize"><label>Имя<input id="accountName" maxlength="40" required></label><label>О себе<input id="accountBio" maxlength="160"></label><label>Статус<select id="accountStatus"><option>В сети</option><option>Отошёл</option><option>Не беспокоить</option><option>Невидимый</option></select></label><label><input id="privateBio" type="checkbox"> Показывать описание и статус только друзьям</label><button>Сохранить профиль</button></form><button id="bindLogin">Настроить вход по паролю</button><button id="logout" hidden>Выйти из аккаунта</button></section><section id="keysPage" class="prefPage" hidden><p><kbd>Enter</kbd> Отправить сообщение</p><p><kbd>Esc</kbd> Закрыть диалог или полноэкранный просмотр</p><p><kbd>V</kbd> Говорить в окне Alo при включённом режиме удержания</p></section><p id="soundMessage" role="status"></p></div></dialog>
   <dialog id="dialog" aria-labelledby="promptTitle"><form id="entry">
     <div class="dialogArt"><span class="echoArt" aria-hidden="true"></span><span class="wordmark"><img src="icon.png" alt="">Alo</span></div>
     <div class="fields"><h2 id="promptTitle"></h2><input id="value" required autocomplete="off" aria-labelledby="promptTitle">
     <label id="inviteField" hidden>Приглашение (необязательно)<input id="inviteInput" autocomplete="off" placeholder="Вставь приглашение друга"></label>
     <select id="kind" aria-label="Тип канала" hidden><option value="text">Текстовый канал</option><option value="voice">Голосовой канал</option></select>
-    <p id="error" role="alert"></p><div class="row"><button type="button" id="cancel">Отмена</button><button class="primary">Продолжить</button></div></div>
+    <p id="error" role="alert"></p><div class="row"><button type="button" id="cancel">Отмена</button><button class="primary">Продолжить</button><button type="button" id="existingLogin" hidden>Уже есть аккаунт</button></div></div>
   </form></dialog>
-  <script type="module" src="app.js"></script>
+  <dialog id="loginDialog"><form id="loginForm" class="fields"><h2 id="loginTitle">Войти в Alo</h2><label>Логин<input required maxlength="64" id="loginName" autocomplete="username"></label><label>Пароль<input required type="password" maxlength="256" id="loginPass"></label><p role="status" id="loginError"></p><div class="row"><button type="button" id="cancelLogin">Отмена</button><button>Подтвердить</button></div></form></dialog><script src="alo-interactions.js"></script><script type="module" src="app.js"></script>
 </body></html>

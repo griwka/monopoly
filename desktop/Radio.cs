@@ -17,7 +17,7 @@ using Microsoft.Web.WebView2.WinForms;
 [assembly: AssemblyTitle("Alo")]
 [assembly: AssemblyProduct("Alo")]
 [assembly: AssemblyDescription("Голосовая связь для игровой компании")]
-[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
 
 internal class RadioWindow : Form {
     const string Local = "https://radio.invalid/";
@@ -25,7 +25,7 @@ internal class RadioWindow : Form {
     WebView2 view;
     readonly X509Certificate2 root;
     readonly Dictionary<string,string> mime = new Dictionary<string,string> {
-        {"kit.js","text/javascript"},{"kit-assets.js","text/javascript"},{"rnnoise.wasm","application/wasm"},{"noise-nodes.js","text/javascript"},{"rnnoise-worklet.js","text/javascript"},{"sound.js","text/javascript; charset=utf-8"},{"index.html","text/html; charset=utf-8"},{"app.js","text/javascript; charset=utf-8"},
+        {"alo-interactions.js","text/javascript"},{"alo-interactions.css","text/css"},{"kit.js","text/javascript"},{"kit-assets.js","text/javascript"},{"rnnoise.wasm","application/wasm"},{"noise-nodes.js","text/javascript"},{"rnnoise-worklet.js","text/javascript"},{"sound.js","text/javascript; charset=utf-8"},{"index.html","text/html; charset=utf-8"},{"app.js","text/javascript; charset=utf-8"},
         {"style.css","text/css"},{"manifest.json","application/json"},{"icon.png","image/png"}
     };
     static Stream Resource(string name) { return Assembly.GetExecutingAssembly().GetManifestResourceStream(name); }
@@ -212,6 +212,10 @@ internal class RadioWindow : Form {
         core.WebMessageReceived+=(s,e)=>{
             if(!e.Source.StartsWith(Local,StringComparison.Ordinal)) return;
             string message=e.TryGetWebMessageAsString();
+            if(message=="notify:call" || message=="notify:message"){
+                if(tray!=null && !ContainsFocus)tray.ShowBalloonTip(3000,"Alo",message=="notify:call"?"Входящий звонок":"Новое сообщение",ToolTipIcon.Info);
+                return;
+            }
             if(message.StartsWith("tray:",StringComparison.Ordinal)){SetTray(message.Substring(4));return;}
             if(message=="stream:expand" || message=="stream:restore") ExpandPlayer(message=="stream:expand");
             else if(message.StartsWith("save\n",StringComparison.Ordinal)) {

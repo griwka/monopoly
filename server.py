@@ -1,4 +1,5 @@
 import base64
+import hashlib
 import hmac
 import json
 import os
@@ -17,6 +18,10 @@ DB = os.getenv("SQUAD_DB", str(ROOT / "squad.sqlite"))
 lock = threading.Lock()
 calls = {}
 signals = {}
+rings = {}
+typists = {}
+login_attempts = []
+presence = {}
 
 def initialize():
     with closing(sqlite3.connect(DB)) as db:
@@ -28,8 +33,18 @@ def initialize():
         CREATE TABLE IF NOT EXISTS rooms(id INTEGER PRIMARY KEY,sid INTEGER,name TEXT,kind TEXT);
         CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY,rid INTEGER,uid INTEGER,body TEXT,stamp INTEGER);
         CREATE TABLE IF NOT EXISTS attachments(mid INTEGER PRIMARY KEY,name TEXT NOT NULL,bytes INTEGER NOT NULL,content BLOB NOT NULL);
+        CREATE TABLE IF NOT EXISTS accounts(uid INTEGER PRIMARY KEY,login TEXT UNIQUE,salt BLOB,verifier BLOB);
+        CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,uid INTEGER);
+        CREATE TABLE IF NOT EXISTS reactions(mid INTEGER,uid INTEGER,PRIMARY KEY(mid,uid));
+        CREATE TABLE IF NOT EXISTS replies(mid INTEGER PRIMARY KEY,parent INTEGER);
+        CREATE TABLE IF NOT EXISTS bios(uid INTEGER PRIMARY KEY,bio TEXT,status TEXT,private INTEGER DEFAULT 0);
         CREATE TABLE IF NOT EXISTS profiles(uid INTEGER PRIMARY KEY,avatar TEXT,frame TEXT);
         CREATE TABLE IF NOT EXISTS friends(sender INTEGER,recipient INTEGER,accepted INTEGER DEFAULT 0,PRIMARY KEY(sender,recipient));
+        CREATE TABLE IF NOT EXISTS direct_files(mid INTEGER PRIMARY KEY,name TEXT,bytes INTEGER,content BLOB);
+        CREATE TABLE IF NOT EXISTS direct_meta(mid INTEGER PRIMARY KEY,parent INTEGER);
+        CREATE TABLE IF NOT EXISTS direct_likes(mid INTEGER,uid INTEGER,PRIMARY KEY(mid,uid));
+        CREATE TABLE IF NOT EXISTS direct_read(uid INTEGER,peer INTEGER,mid INTEGER,PRIMARY KEY(uid,peer));
+        CREATE INDEX IF NOT EXISTS users_by_token ON users(token);
         CREATE TABLE IF NOT EXISTS direct(id INTEGER PRIMARY KEY,sender INTEGER,recipient INTEGER,body TEXT,stamp INTEGER);
         CREATE INDEX IF NOT EXISTS direct_pair ON direct(sender,recipient,id);
         CREATE INDEX IF NOT EXISTS chat ON messages(rid,id);
@@ -43,6 +58,48 @@ def field(data, key, limit):
     value = data.get(key)
     check(isinstance(value,str) and 0 < len(value.strip()) <= limit, "Проверьте поле " + key)
     return value.strip()
+
+def read_upload(db,data):
+    name=field(data,"name",200)
+    raw=base64.b64decode(field(data,"content",11200000),validate=True)
+    check(0 < len(raw) <= 8*1024*1024,"Доступны файлы от 1 байта до 8 МиБ")
+    used=db.execute("SELECT (SELECT COALESCE(SUM(bytes),0) FROM attachments)+(SELECT COALESCE(SUM(bytes),0) FROM direct_files)").fetchone()[0]
+    check(used+len(raw)<=512*1024*1024,"Хранилище вложений заполнено")
+    return name,raw
+
+def end_ring(key):
+    ring=rings.pop(key,None)
+    if ring:
+        for who in ring["pair"]:
+            if calls.get(who,{}).get("sid")==key:
+                calls.pop(who,None)
+                signals.pop(who,None)
+
+def call_control(db,action,data,uid):
+    now=time.monotonic()
+    for key,ring in list(rings.items()):
+        if min(ring["seen"].values()) < now-(30 if ring["accepted"] else 45):
+            end_ring(key)
+    key=next((k for k,r in rings.items() if uid in r["pair"]),None)
+    if action=="dial":
+        peer=data.get("peer")
+        check(isinstance(peer,int) and peer!=uid,"Выберите друга")
+        check(db.execute("SELECT 1 FROM friends WHERE accepted=1 AND ((sender=? AND recipient=?) OR (sender=? AND recipient=?))",(uid,peer,peer,uid)).fetchone(),"Звонки доступны друзьям")
+        check(key is None and not any(peer in r["pair"] for r in rings.values()),"Линия занята")
+        key=-secrets.randbelow(2**50)-1
+        rings[key]={"pair":(uid,peer),"seen":{uid:now,peer:now},"accepted":False}
+    if key is None:return {}
+    ring=rings[key]
+    if action in ("answer","hangup"):
+        check(data.get("key")==key,"Вызов уже завершён")
+        if action=="hangup":
+            end_ring(key)
+            return {}
+        check(uid==ring["pair"][1],"Вызов принимает собеседник")
+        ring["accepted"]=True
+    if ring["accepted"]:ring["seen"][uid]=now
+    peer=next(p for p in ring["pair"] if p!=uid)
+    return dict(key=key,name=db.execute("SELECT name FROM users WHERE id=?",(peer,)).fetchone()[0],incoming=uid==ring["pair"][1],accepted=ring["accepted"])
 
 def dispatch(db, action, data, token):
     if action == "register":
@@ -62,10 +119,55 @@ def dispatch(db, action, data, token):
         key = secrets.token_urlsafe(32)
         db.execute("INSERT INTO users(name,token) VALUES(?,?)",(name,key))
         return {"token":key}
-    user = db.execute("SELECT id,name FROM users WHERE token=?",(token,)).fetchone()
+    if action=="login":
+        login=field(data,"login",64).casefold();password=field(data,"password",256)
+        now=time.monotonic()
+        login_attempts[:]=[(t,k) for t,k in login_attempts if t>now-60]
+        check(len(login_attempts)<120 and sum(k==login for _,k in login_attempts)<8,"Слишком много попыток. Попробуйте через минуту.")
+        login_attempts.append((now,login))
+        account=db.execute("SELECT * FROM accounts WHERE login=?",(login,)).fetchone()
+        salt=account["salt"] if account else bytes(16)
+        digest=hashlib.scrypt(password.encode(),salt=salt,n=16384,r=8,p=1)
+        check(account and hmac.compare_digest(account["verifier"],digest),"Неверный логин или пароль")
+        login_attempts[:]=[(t,k) for t,k in login_attempts if k!=login]
+        key=secrets.token_urlsafe(32)
+        db.execute("INSERT INTO sessions VALUES(?,?)",(key,account["uid"]))
+        return {"token":key}
+    user = db.execute("SELECT id,name FROM users WHERE token=? OR id=(SELECT uid FROM sessions WHERE token=?)",(token,token)).fetchone()
     if not user:
         raise PermissionError("Войдите заново")
     uid = user["id"]
+    if action=="bind_login":
+        login=field(data,"login",64).casefold();password=field(data,"password",256)
+        check(len(password)>=12,"Пароль должен содержать минимум 12 символов")
+        check(not db.execute("SELECT 1 FROM accounts WHERE login=? OR uid=?",(login,uid)).fetchone(),"Логин занят или аккаунт уже привязан")
+        salt=secrets.token_bytes(16)
+        db.execute("INSERT INTO accounts VALUES(?,?,?,?)",(uid,login,salt,hashlib.scrypt(password.encode(),salt=salt,n=16384,r=8,p=1)))
+        return {}
+    if action=="logout":
+        check(db.execute("SELECT 1 FROM accounts WHERE uid=?",(uid,)).fetchone(),"Сначала настройте вход по паролю")
+        db.execute("DELETE FROM sessions WHERE token=?",(token,))
+        db.execute("UPDATE users SET token=? WHERE id=? AND token=?",(secrets.token_urlsafe(32),uid,token))
+        return {}
+    if action=="ring":
+        now=time.monotonic()
+        for who,last in list(presence.items()):
+            if last<now-18:presence.pop(who,None)
+        presence[uid]=now
+    if action in ("dial","ring","answer","hangup"):
+        result=call_control(db,action,data,uid)
+        if action=="ring":
+            unread=db.execute("SELECT COUNT(*),MAX(d.id) FROM direct d LEFT JOIN direct_read r ON r.uid=? AND r.peer=d.sender JOIN friends f ON f.accepted=1 AND ((f.sender=d.sender AND f.recipient=d.recipient) OR (f.recipient=d.sender AND f.sender=d.recipient)) WHERE d.recipient=? AND d.id>COALESCE(r.mid,0)",(uid,uid)).fetchone()
+            result.update(unread=unread[0],latest=unread[1])
+        return result
+    if action=="account":
+        name=field(data,"name",40)
+        bio=data.get("bio","");status=data.get("status")
+        check(isinstance(bio,str) and len(bio)<=160 and status in ("В сети","Отошёл","Не беспокоить","Невидимый"),"Проверьте профиль")
+        db.execute("UPDATE users SET name=? WHERE id=?",(name,uid))
+        db.execute("INSERT OR REPLACE INTO bios VALUES(?,?,?,?)",(uid,bio,status,int(data.get("private") is True)))
+        if uid in calls:calls[uid]["name"]=name
+        return {}
     if action=="profile":
         avatar,frame=(data.get(key,"") for key in ("avatar","frame"))
         check(all(isinstance(x,str) and len(x)<=48 and all(ch in "abcdefghijklmnopqrstuvwxyz0123456789-" for ch in x) for x in (avatar,frame)),"Некорректное оформление")
@@ -82,7 +184,7 @@ def dispatch(db, action, data, token):
         links={r["other"]:("friend" if r["accepted"] else "sent" if r["sender"]==uid else "received")
                for r in db.execute("SELECT *,CASE WHEN sender=? THEN recipient ELSE sender END AS other FROM friends WHERE sender=? OR recipient=?",(uid,uid,uid))}
         return {"people":[dict(id=r["id"],name=r["name"],status=links.get(r["id"],"new")) for r in rows]}
-    if action in ("friend","unfriend","direct","direct_send"):
+    if action in ("friend","unfriend","direct","direct_send","direct_upload","direct_download","direct_react"):
         peer=data.get("peer")
         check(isinstance(peer,int) and peer!=uid,"Выберите собеседника")
         link=db.execute("SELECT * FROM friends WHERE (sender=? AND recipient=?) OR (sender=? AND recipient=?)",(uid,peer,peer,uid)).fetchone()
@@ -94,17 +196,45 @@ def dispatch(db, action, data, token):
                 db.execute("INSERT INTO friends(sender,recipient) VALUES(?,?)",(uid,peer))
             return {}
         if action=="unfriend":
+            for k,r in list(rings.items()):
+                if set(r["pair"])=={uid,peer}:end_ring(k)
             db.execute("DELETE FROM friends WHERE (sender=? AND recipient=?) OR (sender=? AND recipient=?)",(uid,peer,peer,uid))
             return {}
         check(link and link["accepted"],"Доступно после принятия заявки")
-        if action=="direct_send":
-            db.execute("INSERT INTO direct(sender,recipient,body,stamp) VALUES(?,?,?,?)",(uid,peer,field(data,"text",2000),int(time.time())))
+        pair="((sender=? AND recipient=?) OR (sender=? AND recipient=?))"
+        participants=(uid,peer,peer,uid)
+        if action in ("direct_react","direct_download"):
+            mid=data.get("mid")
+            check(db.execute("SELECT 1 FROM direct WHERE id=? AND "+pair,(mid,*participants)).fetchone(),"Сообщение недоступно")
+            if action=="direct_download":
+                item=db.execute("SELECT content FROM direct_files WHERE mid=?",(mid,)).fetchone()
+                check(item,"Файл не найден")
+                return {"content":base64.b64encode(item["content"]).decode("ascii")}
+            if data.get("on") is True:db.execute("INSERT OR IGNORE INTO direct_likes VALUES(?,?)",(mid,uid))
+            else:db.execute("DELETE FROM direct_likes WHERE mid=? AND uid=?",(mid,uid))
             return {}
-        rows=db.execute("SELECT d.id,u.name,d.body FROM direct d JOIN users u ON u.id=d.sender WHERE (sender=? AND recipient=?) OR (sender=? AND recipient=?) ORDER BY d.id DESC LIMIT 100",(uid,peer,peer,uid))
-        return {"messages":list(map(dict,rows))[::-1]}
+        if action in ("direct_send","direct_upload"):
+            parent=data.get("reply")
+            if parent is not None:check(db.execute("SELECT 1 FROM direct WHERE id=? AND "+pair,(parent,*participants)).fetchone(),"Сообщение недоступно")
+            if action=="direct_upload":
+                name,raw=read_upload(db,data)
+                body="Файл: "+name
+            else:body=field(data,"text",2000)
+            mid=db.execute("INSERT INTO direct(sender,recipient,body,stamp) VALUES(?,?,?,?)",(uid,peer,body,int(time.time()))).lastrowid
+            if action=="direct_upload":db.execute("INSERT INTO direct_files VALUES(?,?,?,?)",(mid,name,len(raw),raw))
+            if parent is not None:db.execute("INSERT INTO direct_meta VALUES(?,?)",(mid,parent))
+            return {}
+        rows=db.execute("""SELECT d.id,d.sender AS uid,u.name,d.body,d.stamp,a.name AS filename,a.bytes,
+                           (SELECT count(*) FROM direct_likes WHERE mid=d.id) AS likes,EXISTS(SELECT 1 FROM direct_likes WHERE uid=? AND mid=d.id) AS liked,
+                           (SELECT substr(src.body,1,100) FROM direct_meta JOIN direct src ON src.id=direct_meta.parent WHERE mid=d.id) AS quote
+                           FROM direct d JOIN users u ON u.id=d.sender LEFT JOIN direct_files a ON a.mid=d.id WHERE """+pair+" ORDER BY d.id DESC LIMIT 100",(uid,*participants))
+        messages=list(map(dict,rows))[::-1]
+        if messages:db.execute("INSERT OR REPLACE INTO direct_read VALUES(?,?,?)",(uid,peer,messages[-1]["id"]))
+        return {"messages":messages}
     if action == "spaces":
         rows = db.execute("SELECT s.id,s.name FROM spaces s JOIN members m ON s.id=m.sid WHERE m.uid=? ORDER BY s.id",(uid,))
-        return {"user":{**dict(user),**style},"spaces":list(map(dict,rows))}
+        bio=db.execute("SELECT bio,status,private FROM bios WHERE uid=?",(uid,)).fetchone()
+        return {"user":{**dict(user),"bound":bool(db.execute("SELECT 1 FROM accounts WHERE uid=?",(uid,)).fetchone()),**style,**(dict(bio) if bio else {})},"spaces":list(map(dict,rows))}
     if action == "create":
         sid = db.execute("INSERT INTO spaces(name,owner,invite) VALUES(?,?,?)",(field(data,"name",50),uid,secrets.token_urlsafe(16))).lastrowid
         db.execute("INSERT INTO members VALUES(?,?)",(uid,sid))
@@ -116,16 +246,39 @@ def dispatch(db, action, data, token):
         db.execute("INSERT OR IGNORE INTO members VALUES(?,?)",(uid,row["id"]))
         return dict(row)
     sid = data.get("sid")
-    space = db.execute("SELECT s.* FROM spaces s JOIN members m ON s.id=m.sid WHERE m.uid=? AND s.id=?",(uid,sid)).fetchone()
-    check(space,"Нет доступа к серверу")
-    rooms = list(map(dict,db.execute("SELECT * FROM rooms WHERE sid=? ORDER BY id",(sid,))))
+    if isinstance(sid,int) and sid<0:
+        ring=rings.get(sid)
+        check(ring and uid in ring["pair"] and ring["accepted"] and action in ("state","voice","signal"),"Вызов завершён")
+        space={"name":"Личный звонок","owner":None}
+        rooms=[{"id":sid,"name":"Личный звонок","kind":"voice"}]
+    else:
+        space = db.execute("SELECT s.* FROM spaces s JOIN members m ON s.id=m.sid WHERE m.uid=? AND s.id=?",(uid,sid)).fetchone()
+        check(space,"Нет доступа к серверу")
+        rooms = list(map(dict,db.execute("SELECT * FROM rooms WHERE sid=? ORDER BY id",(sid,))))
     def room(rid, kind):
         return any(r["id"] == rid and r["kind"] == kind for r in rooms)
+    if action=="members":
+        rows=db.execute("""SELECT u.id,u.name,p.avatar,p.frame,b.bio,b.status,b.private,EXISTS(SELECT 1 FROM friends f WHERE f.accepted=1 AND ((f.sender=u.id AND f.recipient=?) OR (f.recipient=u.id AND f.sender=?))) AS friend
+                          FROM members m JOIN users u ON u.id=m.uid LEFT JOIN profiles p ON p.uid=m.uid LEFT JOIN bios b ON b.uid=m.uid WHERE m.sid=? ORDER BY u.name""",(uid,uid,sid))
+        people=[]
+        for row in rows:
+            person=dict(row)
+            if person.pop("private") and not(person["friend"] or person["id"]==uid):person.update(bio="",status=None)
+            person["online"]=uid==person["id"] or (person["id"] in presence and person["status"]!="Невидимый")
+            if person["status"]=="Невидимый" and person["id"]!=uid:person["status"]=None
+            people.append(person)
+        return {"people":people,"bytes":db.execute("SELECT COALESCE(SUM(a.bytes),0) FROM attachments a JOIN messages m ON m.id=a.mid JOIN rooms r ON r.id=m.rid WHERE r.sid=?",(sid,)).fetchone()[0]}
+    if action=="around":
+        mid=data.get("mid")
+        check(room(data.get("rid"),"text") and db.execute("SELECT 1 FROM messages WHERE rid=? AND id=?",(data["rid"],mid)).fetchone(),"Сообщение недоступно")
+        rows=db.execute("SELECT m.id,u.name,m.body FROM messages m JOIN users u ON u.id=m.uid WHERE m.rid=? AND m.id<=? ORDER BY m.id DESC LIMIT 15",(data["rid"],mid))
+        return {"messages":list(map(dict,rows))[::-1]}
     if action=="search":
-        query=field(data,"query",160)
+        query=field(data,"query",160).casefold()
+        db.create_function("fold",1,str.casefold)
         rows=db.execute("""SELECT m.id,m.rid,r.name AS channel,u.name,m.body FROM messages m
                            JOIN rooms r ON r.id=m.rid JOIN users u ON u.id=m.uid
-                           WHERE r.sid=? AND instr(lower(m.body),lower(?))>0 ORDER BY m.id DESC LIMIT 50""",(sid,query))
+                           WHERE r.sid=? AND instr(fold(m.body),?)>0 ORDER BY m.id DESC LIMIT 50""",(sid,query))
         return {"messages":list(map(dict,rows))}
     if action == "invite":
         return {"invite":space["invite"]}
@@ -176,11 +329,7 @@ def dispatch(db, action, data, token):
         return {}
     if action == "upload":
         check(room(rid,"text"),"Нет такого чата")
-        name=field(data,"name",200)
-        raw=base64.b64decode(field(data,"content",11200000),validate=True)
-        check(0 < len(raw) <= 8*1024*1024,"Доступны файлы от 1 байта до 8 МиБ")
-        used=db.execute("SELECT COALESCE(SUM(bytes),0) FROM attachments").fetchone()[0]
-        check(used+len(raw)<=512*1024*1024,"Хранилище вложений заполнено")
+        name,raw=read_upload(db,data)
         mid=db.execute("INSERT INTO messages(rid,uid,body,stamp) VALUES(?,?,?,?)",(rid,uid,"Файл: "+name,int(time.time()))).lastrowid
         db.execute("INSERT INTO attachments VALUES(?,?,?,?)",(mid,name,len(raw),raw))
         return {}
@@ -189,17 +338,41 @@ def dispatch(db, action, data, token):
         item=db.execute("SELECT a.content FROM attachments a JOIN messages m ON m.id=a.mid WHERE mid=? AND m.rid=?",(data.get("mid"),rid)).fetchone()
         check(item,"Файл не найден")
         return {"content":base64.b64encode(item["content"]).decode("ascii")}
+    if action=="typing":
+        check(room(rid,"text"),"Нет такого чата")
+        typists[uid]=(rid,user["name"],now)
+        return {}
+    if action=="delete_message":
+        mid=data.get("mid")
+        check(room(rid,"text") and db.execute("SELECT 1 FROM messages WHERE rid=? AND uid=? AND id=?",(rid,uid,mid)).fetchone(),"Удалять можно только свои сообщения")
+        db.execute("DELETE FROM attachments WHERE mid=?",(mid,))
+        db.execute("DELETE FROM replies WHERE mid=? OR parent=?",(mid,mid))
+        db.execute("DELETE FROM reactions WHERE mid=?",(mid,))
+        db.execute("DELETE FROM messages WHERE id=?",(mid,))
+        return {}
+    if action=="react":
+        mid=data.get("mid")
+        check(room(rid,"text") and db.execute("SELECT 1 FROM messages WHERE rid=? AND id=?",(rid,mid)).fetchone(),"Нет сообщения")
+        if data.get("on") is True:db.execute("INSERT OR IGNORE INTO reactions VALUES(?,?)",(mid,uid))
+        else:db.execute("DELETE FROM reactions WHERE mid=? AND uid=?",(mid,uid))
+        return {}
     if action == "send":
         check(room(rid,"text"),"Нет такого чата")
-        db.execute("INSERT INTO messages(rid,uid,body,stamp) VALUES(?,?,?,?)",(rid,uid,field(data,"text",2000),int(time.time())))
+        parent=data.get("reply")
+        if parent is not None:check(db.execute("SELECT 1 FROM messages WHERE id=? AND rid=?",(parent,rid)).fetchone(),"Исходное сообщение недоступно")
+        mid=db.execute("INSERT INTO messages(rid,uid,body,stamp) VALUES(?,?,?,?)",(rid,uid,field(data,"text",2000),int(time.time()))).lastrowid
+        if parent is not None:db.execute("INSERT INTO replies VALUES(?,?)",(mid,parent))
+        typists.pop(uid,None)
         return {}
     check(action=="state","Неизвестная команда")
     if uid in calls and calls[uid]["sid"] == sid:
         calls[uid]["seen"] = now
     messages = []
     if room(rid,"text"):
-        messages = list(map(dict,db.execute("""SELECT m.id,u.name,p.avatar,p.frame,m.body,m.stamp,a.name AS filename,a.bytes FROM messages m JOIN users u ON u.id=m.uid LEFT JOIN profiles p ON p.uid=m.uid LEFT JOIN attachments a ON a.mid=m.id WHERE rid=? ORDER BY m.id DESC LIMIT 100""",(rid,))))[::-1]
-    return dict(spaceName=space["name"],rooms=rooms,owner=space["owner"],messages=messages,people=[{k:v for k,v in c.items() if k!="seen"} for c in calls.values() if c["sid"]==sid],signals=signals.pop(uid,[]) if uid in calls and calls[uid]["sid"]==sid else [])
+        messages = list(map(dict,db.execute("""SELECT m.id,m.uid,(SELECT count(*) FROM reactions WHERE mid=m.id) AS likes,EXISTS(SELECT 1 FROM reactions WHERE mid=m.id AND uid=?) AS liked,(SELECT substr(original.body,1,100) FROM replies JOIN messages original ON original.id=replies.parent WHERE mid=m.id) AS quote,u.name,p.avatar,p.frame,m.body,m.stamp,a.name AS filename,a.bytes FROM messages m JOIN users u ON u.id=m.uid LEFT JOIN profiles p ON p.uid=m.uid LEFT JOIN attachments a ON a.mid=m.id WHERE rid=? ORDER BY m.id DESC LIMIT 100""",(uid,rid))))[::-1]
+    for who,(_,_,stamp) in list(typists.items()):
+        if now-stamp>4:typists.pop(who,None)
+    return dict(typing=[name for who,(room_id,name,_) in typists.items() if who!=uid and rid==room_id and room(rid,"text")],spaceName=space["name"],rooms=rooms,owner=space["owner"],messages=messages,people=[{k:v for k,v in c.items() if k!="seen"} for c in calls.values() if c["sid"]==sid],signals=signals.pop(uid,[]) if uid in calls and calls[uid]["sid"]==sid else [])
 
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self,*args,**kw):
@@ -208,7 +381,7 @@ class Handler(SimpleHTTPRequestHandler):
         try:
             check(self.path.startswith("/api/"),"Неизвестный адрес")
             size = int(self.headers.get("Content-Length","0"))
-            limit=11210000 if self.path=="/api/upload" else 65536
+            limit=11210000 if self.path in ("/api/upload","/api/direct_upload") else 65536
             check(0<size<=limit,"Размер запроса")
             data = json.loads(self.rfile.read(size))
             check(isinstance(data,dict),"Нужен объект")
