@@ -1,3 +1,4 @@
+import {art,cue,messageBody,setupKit,setupFriends,aloFileType,decorate} from "./kit.js";
 import {closeStream,openMic, meter, applyOutput, setupSound, messageFor} from "./sound.js";
 const by = id => document.getElementById(id);
 const el = (tag, text) => Object.assign(document.createElement(tag), {textContent:text});
@@ -44,7 +45,9 @@ by("entry").onsubmit=async e=>{
   finally{submit.disabled=false;}
 };
 async function spaces(preferred) {
-  const state=await api("spaces"); user=state.user;
+  const state=await api("spaces"); user=state.user;updateTray();
+  for(const key of ["avatar","frame"])if(user[key]!==undefined)by(key).value=user[key];
+  decorate(by("myAvatar"),by("avatar").value,by("frame").value);
   by("profile").textContent=user.name;
   by("myAvatar").textContent=initials(user.name);
   by("serverList").replaceChildren();
@@ -64,7 +67,7 @@ async function selectSpace(id) {
   version++; sid=id; rid=null; lastNav=lastChat=null; channels=[];
   by("channels").replaceChildren(); by("history").replaceChildren(); by("invite").hidden=!id;
   by("composer").hidden=true; by("manage").hidden=by("add").hidden=true;
-  let name="Alo";
+  by("searchButton").hidden=!id;let name="Alo";
   for(const button of by("serverList").children){
     const selected=Number(button.dataset.id)===id;
     button.setAttribute("aria-current",String(selected));
@@ -91,8 +94,7 @@ function initials(name){
 }
 function emptyState(title,description,mark){
   const block=el("div","");block.className="empty";
-  const icon=el(mark?"span":"img",mark);icon.className="emptyMark";icon.setAttribute("aria-hidden","true");
-  if(!mark){icon.src="icon.png";icon.alt="";}
+  const icon=art("empty-states",mark?"empty-chat":"welcome");icon.className="emptyIllustration";
   block.append(icon,el("h2",title),el("p",description));
   return block;
 }
@@ -140,6 +142,7 @@ function attachment(m){
   const box=el("div",""),target={sid,rid,mid:m.id};
   const imageType=({"png":"png","jpg":"jpeg","jpeg":"jpeg","webp":"webp","gif":"gif"})[m.filename.toLowerCase().split(".").pop()];
   const button=el("button",(imageType?"Открыть фото":"Скачать")+" · "+m.filename+" · "+Math.ceil(m.bytes/1024)+" КиБ");
+  button.prepend(art("file-types",aloFileType(m.filename)));
   button.onclick=run(async()=>{
     const result=await api("download",target);
     const bytes=Uint8Array.from(atob(result.content),c=>c.charCodeAt(0));
@@ -201,17 +204,18 @@ function draw(state) {
     const roomWasOpen=sameRoom && lastChat!==null;
     h.querySelector(".empty")?.remove();h.dataset.room=rid;lastChat=chatKey;
     for(const m of state.messages){
-      if(existing.delete(m.id))continue;
+      const prior=existing.get(m.id);
+      if(prior){decorate(prior.querySelector('.avatar'),m.avatar,m.frame);existing.delete(m.id);continue;}
       const a=el("article","");
       a.dataset.mid=m.id;
-      if(roomWasOpen && m.id>lastId)a.className="arrived";
-      const avatar=el("span",initials(m.name));avatar.className="avatar";
+      if(roomWasOpen && m.id>lastId){a.className="arrived";if(m===state.messages.at(-1))cue(m.name===user.name?"message-out":"message-in");}
+      const avatar=el("span",initials(m.name));avatar.className="avatar";decorate(avatar,m.avatar,m.frame);
       avatar.setAttribute("aria-hidden","true");
       const body=el("div","");
       const sent=new Date(m.stamp*1000);
       const time=el("time",sent.toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit"}));
       time.dateTime=sent.toISOString();time.title=sent.toLocaleString("ru");
-      body.append(el("b",m.name),time,m.filename?attachment(m):el("p",m.body));
+      body.append(el("b",m.name),time,m.filename?attachment(m):messageBody(m.body));
       a.append(avatar,body);h.append(a);
     }
     for(const obsolete of existing.values())obsolete.remove();
@@ -223,7 +227,7 @@ async function refresh(){
   if(!sid || polling)return;
   polling=true;
   try{
-    const at=version;const state=await api("state",{rid});
+    const at=version;const state=await api("state",{rid});updateTray();
     if(at!==version)return;
     if(!rid)rid=state.rooms.find(c=>c.kind==="text")?.id;
     draw(state);
@@ -234,7 +238,14 @@ let broadcastId=null;
 let deaf=false,localMeter=null;
 const callCards=new Map();
 function localStatus(){return {muted:!mic?.getAudioTracks()[0]?.enabled,deaf,sharing:Boolean(screen),broadcastId};}
+let trayState="";
+function updateTray(available=navigator.onLine){
+  const value=!available || !user?"offline":screen?"streaming":voice?(localStatus().muted?"muted":"in-call"):"online";
+  if(host && value!==trayState){host.postMessage("tray:"+value);trayState=value;}
+}
+window.addEventListener("offline",()=>updateTray(false));window.addEventListener("online",()=>updateTray());
 function publishStatus(){
+  updateTray();
   const state=localStatus();
   by("mute").setAttribute("aria-pressed",state.muted);
   by("deafen").setAttribute("aria-pressed",deaf);
@@ -271,6 +282,7 @@ document.addEventListener("keydown",event=>{
   if(event.key==="Escape")collapsePlayer(document.querySelector(".streamPlayer.theater"));
 });
 function displayPlayer(p){
+  if(!p.watching && document.pictureInPictureElement && p.player?.contains(document.pictureInPictureElement))document.exitPictureInPicture().catch(()=>{});
   if(p.player){if(!p.watching)collapsePlayer(p.player);p.player.hidden=!p.watching;}
   if(p.gameAudio)p.gameAudio.muted=!p.watching || deaf || p.gameMuted;
 }
@@ -304,10 +316,10 @@ function showPeople(people){
   by("callSize").textContent=String(members.length);
   for(const [id,card] of callCards)if(!members.some(p=>p.id===id)){card.remove();callCards.delete(id);}
   for(const p of members){
-    if(callCards.has(p.id))continue;
+    if(callCards.has(p.id)){decorate(callCards.get(p.id).querySelector("i"),p.avatar,p.frame);continue;}
     const card=el("span","");card.className="person";
     const info=el("span",p.name+(p.id===user.id?" · вы":""));info.append(el("small",""));
-    card.append(el("i",initials(p.name)),info);
+    const portrait=el("i",initials(p.name));decorate(portrait,p.avatar,p.frame);card.append(portrait,info);
     if(p.id!==user.id){
       const label=el("label","Громкость "),slider=el("input",""),value=el("output","");
       slider.type="range";slider.min=0;slider.max=100;slider.value=localStorage.getItem("radioMix."+p.id)??100;
@@ -351,7 +363,7 @@ setupSound({
   },
   updateOutput:routeOutput
 });
-by("deafen").onclick=run(async()=>{deaf=!deaf;publishStatus();await routeOutput();});
+by("deafen").onclick=run(async()=>{deaf=!deaf;cue(deaf?"deafen-on":"deafen-off");publishStatus();await routeOutput();});
 function dispose(id){
   const p=peers.get(id);if(!p)return;
   collapsePlayer(p.player);
@@ -359,7 +371,7 @@ function dispose(id){
   p.meter?.close();p.pc.close();for(const node of p.nodes)node.remove();peers.delete(id);
 }
 async function leave(){
-  const old=sid;voice=null;version++;
+  const old=sid;if(voice)cue("voice-leave");voice=null;version++;updateTray();
   for(const id of peers.keys())dispose(id);
   for(const stream of [screen,mic])closeStream(stream);
   localMeter?.close();localMeter=null;showPeople([]);by("preview").srcObject=null;by("casting").hidden=true;screen=mic=null;by("controls").hidden=true;
@@ -371,7 +383,7 @@ async function connect(c){
   if(voice)await leave();
   const stream=await openMic();
   try{ice=(await api("voice",{rid:c.id})).iceServers;}catch(e){closeStream(stream);throw e;}
-  mic=stream;localMeter=meter(mic);voice=c.id;publishStatus();version++;notify("");by("controls").hidden=false;by("callName").textContent=c.name;
+  cue("voice-join");mic=stream;localMeter=meter(mic);voice=c.id;publishStatus();version++;notify("");by("controls").hidden=false;by("callName").textContent=c.name;
   by("mute").textContent="Выключить микрофон";by("share").textContent="Показать экран";
   await refresh();
 }
@@ -427,7 +439,7 @@ function syncTracks(p){
 }
 async function replace(){await Promise.all([...peers.values()].map(syncTracks));}
 by("leave").onclick=run(leave);
-by("mute").onclick=()=>{const t=mic.getAudioTracks()[0];t.enabled=!t.enabled;by("mute").textContent=t.enabled?"Выключить микрофон":"Включить микрофон";publishStatus();};
+by("mute").onclick=()=>{const t=mic.getAudioTracks()[0];t.enabled=!t.enabled;cue(t.enabled?"mic-on":"mic-off");by("mute").textContent=t.enabled?"Выключить микрофон":"Включить микрофон";publishStatus();};
 async function stopShare(){
   const old=screen;screen=null;broadcastId=null;for(const p of peers.values())p.subscribed=false;
   old?.getTracks().forEach(t=>t.stop());by("casting").hidden=true;by("preview").srcObject=null;
@@ -447,7 +459,7 @@ async function pickScreen(){
   video.onended=run(()=>screen===stream && stopShare());
   by("gameSound").disabled=!stream.getAudioTracks().length;by("gameSound").textContent="Выключить звук игры";by("casting").hidden=false;by("preview").srcObject=new MediaStream([video]);
   by("sourceName").textContent="Вы показываете: "+video.label+(stream.getAudioTracks().length?" · со звуком":" · без звука");
-  by("share").textContent="Остановить показ";publishStatus();notify("");
+  cue("stream-start");by("share").textContent="Остановить показ";publishStatus();notify("");
 }
 by("share").onclick=run(()=>screen?stopShare():pickScreen());
 by("switchScreen").onclick=run(pickScreen);
@@ -488,7 +500,9 @@ async function makePeer(other,self){
         player.classList.add("theater");expand.textContent="Свернуть";if(host)host.postMessage("stream:expand");
       };
       const close=el("button","Закрыть");close.onclick=()=>toggleWatch(p,false);
-      bar.append(sound,expand,close);player.append(node,bar);by("media").append(player);p.nodes.push(player);
+      bar.append(sound,expand);
+      if(document.pictureInPictureEnabled){const mini=el("button","Мини-плеер");mini.onclick=run(()=>document.pictureInPictureElement===node?document.exitPictureInPicture():node.requestPictureInPicture());bar.append(mini);}
+      bar.append(close);player.append(node,bar);by("media").append(player);p.nodes.push(player);
     }else{
       if(e.transceiver!==pc.getTransceivers()[0])p.gameAudio=node;
       p.nodes.push(node);by("media").append(node);
@@ -538,4 +552,14 @@ async function start(){
   },false,false);
   by("inviteField").hidden=Boolean(invited || invitation.get("access"));
 }
+setupFriends(api);
+for(const key of ["avatar","frame"])by(key).addEventListener("change",run(async()=>{if(!user)return;await api("profile",{avatar:by("avatar").value,frame:by("frame").value});}));
+by("searchButton").onclick=()=>by("searchDialog").showModal();
+by("closeSearch").onclick=()=>by("searchDialog").close();
+by("searchForm").onsubmit=e=>{e.preventDefault();run(async()=>{
+  const results=await api("search",{query:by("query").value.trim()});const list=by("searchResults");list.replaceChildren();
+  for(const m of results.messages){const item=el("p","# "+m.channel+" · "+m.name);item.append(messageBody(m.body));list.append(item);}
+  if(!results.messages.length)list.append(art("empty-states","no-results","Ничего не найдено"));
+})();};
+setupKit(async text=>{await api("send",{rid,text});await refresh();});
 run(start)();setInterval(run(refresh),1100);

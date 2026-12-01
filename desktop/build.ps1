@@ -13,7 +13,8 @@ New-Item -Force -ItemType Directory $out | Out-Null
 $core = "$sdk/lib/net462/Microsoft.Web.WebView2.Core.dll"
 $forms = "$sdk/lib/net462/Microsoft.Web.WebView2.WinForms.dll"
 $assets = Get-ChildItem ../public -File | ForEach-Object { "/resource:$($_.FullName),ui.$($_.Name)" }
-& "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /win32icon:Radio.ico /win32manifest:Radio.manifest /target:winexe /platform:x64 /codepage:65001 "/out:$out/Alo.exe" "/r:$core" "/r:$forms" /r:System.Windows.Forms.dll /r:System.Drawing.dll /resource:server-root.crt,radio.root @assets Radio.cs
+$trayIcons = Get-ChildItem tray-*.ico | ForEach-Object { "/resource:$($_.FullName),$($_.Name)" }
+& "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /win32icon:Radio.ico /win32manifest:Radio.manifest /target:winexe /platform:x64 /codepage:65001 "/out:$out/Alo.exe" "/r:$core" "/r:$forms" /r:System.Windows.Forms.dll /r:System.Drawing.dll /resource:server-root.crt,radio.root @assets @trayIcons Radio.cs
 if ($LASTEXITCODE) { throw 'Compilation failed' }
 foreach ($file in @($core,$forms,"$sdk/runtimes/win-x64/native/WebView2Loader.dll")) {
     $target = Join-Path $out ([IO.Path]::GetFileName($file))
@@ -25,3 +26,5 @@ Copy-Item "$sdk/LICENSE.txt","$sdk/NOTICE.txt" $out -Force
 Copy-Item ../public/noise-license.txt $out -Force
 Compress-Archive -Path "$out/Alo.exe",$core,$forms,"$sdk/runtimes/win-x64/native/WebView2Loader.dll","$sdk/LICENSE.txt","$sdk/NOTICE.txt","$out/noise-license.txt" -DestinationPath '../dist/Alo-Windows-x64.zip' -Force
 
+& "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /target:winexe /platform:x64 /codepage:65001 /win32icon:Radio.ico /win32manifest:Radio.manifest /out:../dist/Alo-Setup.exe /resource:../dist/Alo-Windows-x64.zip,package /r:System.Windows.Forms.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:Microsoft.CSharp.dll Setup.cs
+if ($LASTEXITCODE) { throw 'Installer compilation failed' }

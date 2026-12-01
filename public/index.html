@@ -8,7 +8,7 @@
 <body>
   <nav class="rail" aria-label="Серверы">
     <img class="brand" src="icon.png" alt="Alo" title="Alo">
-    <div id="serverList"></div>
+    <button id="contacts" aria-label="Друзья и личные сообщения" title="Друзья и личные сообщения">♧</button><div id="serverList"></div>
     <button id="create" class="railAction" aria-label="Создать" title="Создать сервер">+</button>
     <button id="join" class="railAction" aria-label="По коду" title="Войти по коду">↗</button>
   </nav>
@@ -20,7 +20,7 @@
     <footer><span class="avatar" id="myAvatar">A</span><span id="profile">Alo</span><button id="soundSettings" aria-label="Настройки звука" title="Настройки звука">⚙</button></footer>
   </aside>
   <main>
-    <header><button id="menu" aria-label="Каналы" aria-expanded="false">☰</button><span class="hash" aria-hidden="true">#</span><h2 id="title">Главная</h2></header>
+    <header><button id="menu" aria-label="Каналы" aria-expanded="false">☰</button><span class="hash" aria-hidden="true">#</span><h2 id="title">Главная</h2><button hidden id="searchButton">Поиск по серверу</button></header>
     <section id="controls" hidden>
       <div class="callHead"><strong id="callName"></strong><span id="callSize" title="Участники в голосовом канале"></span><button id="leave">Выйти из звонка</button></div>
       <div class="callTools"><button id="mute">Выключить микрофон</button><button id="deafen">Выключить звук</button><button id="share">Показать экран</button></div>
@@ -30,8 +30,10 @@
     </section>
     <section id="media"></section><section id="history" aria-label="История сообщений"></section>
     <p id="notice" role="status"></p>
-    <form id="composer" hidden><label class="paperclip" title="Прикрепить файл">＋<input id="file" type="file" aria-label="Прикрепить файл"></label><input id="message" maxlength="2000" placeholder="Написать сообщение" aria-label="Сообщение"><button title="Отправить" aria-label="Отправить">➤</button></form>
+    <form id="composer" hidden><label class="paperclip" title="Прикрепить файл">＋<input id="file" type="file" aria-label="Прикрепить файл"></label><button type="button" id="openPicker" aria-label="Эмодзи и стикеры">☺</button><input id="message" maxlength="2000" placeholder="Написать сообщение" aria-label="Сообщение"><button title="Отправить" aria-label="Отправить">➤</button></form>
   </main>
+  <dialog id="friendsDialog"><div class="fields"><div class="settingsHead"><h2>Друзья</h2><button id="closeFriends">Закрыть</button></div><input id="findFriend" placeholder="Поиск по имени" aria-label="Поиск по имени"><div id="contactsList"></div><section id="directPane" hidden><h3 id="directTitle"></h3><div id="directHistory"></div><form id="directForm"><input maxlength="2000" id="directText" required aria-label="Личное сообщение"><button>Отправить</button></form></section><p id="contactsError" role="status"></p></div></dialog>
+  <dialog id="searchDialog"><div class="fields"><div class="settingsHead"><h2>Поиск сообщений</h2><button id="closeSearch">Закрыть</button></div><form id="searchForm"><input required maxlength="160" id="query" aria-label="Текст сообщения"><button>Найти</button></form><div id="searchResults"></div></div></dialog><dialog id="picker"><div class="fields"><div class="settingsHead"><h2>Эмодзи и стикеры</h2><button id="closePicker" aria-label="Закрыть">×</button></div><div id="emoji"></div><h3>Стикеры</h3><div id="stickers"></div><p id="pickerError" role="status"></p></div></dialog>
   <dialog id="manageDialog"><form id="management" class="fields">
     <div class="settingsHead"><h2>Настройки сервера</h2><button type="button" id="closeManage">Закрыть</button></div>
     <label>Название сервера<input id="serverName" maxlength="50" required></label><button>Сохранить название</button>
@@ -53,7 +55,7 @@
     <label class="toggle"><input type="checkbox" id="noise">Шумоподавление RNNoise</label>
     <label class="toggle"><input type="checkbox" id="echo">Подавление эха</label>
     <label class="toggle"><input type="checkbox" id="gain">Автоматическая громкость микрофона</label>
-    <p id="soundMessage" role="status"></p></div></dialog>
+    <details><summary>Оформление и звуки Alo</summary><div class="customize"><label>Тема<select id="theme"></select></label><label>Аватар профиля<select id="avatar"></select></label><label>Рамка аватара<select id="frame"></select></label><label>Обложка каналов на этом устройстве<select id="cover"></select></label><label>Звуки событий<input id="cueVolume" type="range" min="0" max="25"></label></div></details><p id="soundMessage" role="status"></p></div></dialog>
   <dialog id="dialog" aria-labelledby="promptTitle"><form id="entry">
     <div class="dialogArt"><span class="echoArt" aria-hidden="true"></span><span class="wordmark"><img src="icon.png" alt="">Alo</span></div>
     <div class="fields"><h2 id="promptTitle"></h2><input id="value" required autocomplete="off" aria-labelledby="promptTitle">

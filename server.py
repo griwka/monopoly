@@ -28,6 +28,10 @@ def initialize():
         CREATE TABLE IF NOT EXISTS rooms(id INTEGER PRIMARY KEY,sid INTEGER,name TEXT,kind TEXT);
         CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY,rid INTEGER,uid INTEGER,body TEXT,stamp INTEGER);
         CREATE TABLE IF NOT EXISTS attachments(mid INTEGER PRIMARY KEY,name TEXT NOT NULL,bytes INTEGER NOT NULL,content BLOB NOT NULL);
+        CREATE TABLE IF NOT EXISTS profiles(uid INTEGER PRIMARY KEY,avatar TEXT,frame TEXT);
+        CREATE TABLE IF NOT EXISTS friends(sender INTEGER,recipient INTEGER,accepted INTEGER DEFAULT 0,PRIMARY KEY(sender,recipient));
+        CREATE TABLE IF NOT EXISTS direct(id INTEGER PRIMARY KEY,sender INTEGER,recipient INTEGER,body TEXT,stamp INTEGER);
+        CREATE INDEX IF NOT EXISTS direct_pair ON direct(sender,recipient,id);
         CREATE INDEX IF NOT EXISTS chat ON messages(rid,id);
         """)
 
@@ -62,9 +66,45 @@ def dispatch(db, action, data, token):
     if not user:
         raise PermissionError("Войдите заново")
     uid = user["id"]
+    if action=="profile":
+        avatar,frame=(data.get(key,"") for key in ("avatar","frame"))
+        check(all(isinstance(x,str) and len(x)<=48 and all(ch in "abcdefghijklmnopqrstuvwxyz0123456789-" for ch in x) for x in (avatar,frame)),"Некорректное оформление")
+        db.execute("INSERT OR REPLACE INTO profiles(uid,avatar,frame) VALUES(?,?,?)",(uid,avatar,frame))
+        if uid in calls:calls[uid].update(avatar=avatar,frame=frame)
+        return {}
+    profile=db.execute("SELECT avatar,frame FROM profiles WHERE uid=?",(uid,)).fetchone()
+    style=dict(profile) if profile else {}
+    if action == "contacts":
+        rows=db.execute("""SELECT DISTINCT u.id,u.name FROM users u JOIN members other ON other.uid=u.id
+                           JOIN members mine ON mine.sid=other.sid WHERE mine.uid=? AND u.id<>?
+                           UNION SELECT u.id,u.name FROM users u JOIN friends f ON
+                           (f.sender=? AND f.recipient=u.id) OR (f.recipient=? AND f.sender=u.id) ORDER BY name""",(uid,uid,uid,uid))
+        links={r["other"]:("friend" if r["accepted"] else "sent" if r["sender"]==uid else "received")
+               for r in db.execute("SELECT *,CASE WHEN sender=? THEN recipient ELSE sender END AS other FROM friends WHERE sender=? OR recipient=?",(uid,uid,uid))}
+        return {"people":[dict(id=r["id"],name=r["name"],status=links.get(r["id"],"new")) for r in rows]}
+    if action in ("friend","unfriend","direct","direct_send"):
+        peer=data.get("peer")
+        check(isinstance(peer,int) and peer!=uid,"Выберите собеседника")
+        link=db.execute("SELECT * FROM friends WHERE (sender=? AND recipient=?) OR (sender=? AND recipient=?)",(uid,peer,peer,uid)).fetchone()
+        if action=="friend":
+            if link:
+                if link["recipient"]==uid:db.execute("UPDATE friends SET accepted=1 WHERE sender=? AND recipient=?",(peer,uid))
+            else:
+                check(db.execute("SELECT 1 FROM members a JOIN members b ON a.sid=b.sid WHERE a.uid=? AND b.uid=?",(uid,peer)).fetchone(),"Нужен общий сервер")
+                db.execute("INSERT INTO friends(sender,recipient) VALUES(?,?)",(uid,peer))
+            return {}
+        if action=="unfriend":
+            db.execute("DELETE FROM friends WHERE (sender=? AND recipient=?) OR (sender=? AND recipient=?)",(uid,peer,peer,uid))
+            return {}
+        check(link and link["accepted"],"Доступно после принятия заявки")
+        if action=="direct_send":
+            db.execute("INSERT INTO direct(sender,recipient,body,stamp) VALUES(?,?,?,?)",(uid,peer,field(data,"text",2000),int(time.time())))
+            return {}
+        rows=db.execute("SELECT d.id,u.name,d.body FROM direct d JOIN users u ON u.id=d.sender WHERE (sender=? AND recipient=?) OR (sender=? AND recipient=?) ORDER BY d.id DESC LIMIT 100",(uid,peer,peer,uid))
+        return {"messages":list(map(dict,rows))[::-1]}
     if action == "spaces":
         rows = db.execute("SELECT s.id,s.name FROM spaces s JOIN members m ON s.id=m.sid WHERE m.uid=? ORDER BY s.id",(uid,))
-        return {"user":dict(user),"spaces":list(map(dict,rows))}
+        return {"user":{**dict(user),**style},"spaces":list(map(dict,rows))}
     if action == "create":
         sid = db.execute("INSERT INTO spaces(name,owner,invite) VALUES(?,?,?)",(field(data,"name",50),uid,secrets.token_urlsafe(16))).lastrowid
         db.execute("INSERT INTO members VALUES(?,?)",(uid,sid))
@@ -81,6 +121,12 @@ def dispatch(db, action, data, token):
     rooms = list(map(dict,db.execute("SELECT * FROM rooms WHERE sid=? ORDER BY id",(sid,))))
     def room(rid, kind):
         return any(r["id"] == rid and r["kind"] == kind for r in rooms)
+    if action=="search":
+        query=field(data,"query",160)
+        rows=db.execute("""SELECT m.id,m.rid,r.name AS channel,u.name,m.body FROM messages m
+                           JOIN rooms r ON r.id=m.rid JOIN users u ON u.id=m.uid
+                           WHERE r.sid=? AND instr(lower(m.body),lower(?))>0 ORDER BY m.id DESC LIMIT 50""",(sid,query))
+        return {"messages":list(map(dict,rows))}
     if action == "invite":
         return {"invite":space["invite"]}
     if action in ("rename_space","rename_room","rotate_invite"):
@@ -112,7 +158,7 @@ def dispatch(db, action, data, token):
             calls.pop(uid,None)
             signals.pop(uid,None)
             if rid is not None:
-                calls[uid] = dict(id=uid,name=user["name"],sid=sid,rid=rid,seen=now,session=secrets.token_hex(8))
+                calls[uid] = dict(**style,id=uid,name=user["name"],sid=sid,rid=rid,seen=now,session=secrets.token_hex(8))
             ice = json.loads(os.getenv("SQUAD_ICE",'[{"urls":"stun:stun.l.google.com:19302"}]'))
             secret = os.getenv("SQUAD_TURN_SECRET")
             if secret and rid is not None:
@@ -152,7 +198,7 @@ def dispatch(db, action, data, token):
         calls[uid]["seen"] = now
     messages = []
     if room(rid,"text"):
-        messages = list(map(dict,db.execute("""SELECT m.id,u.name,m.body,m.stamp,a.name AS filename,a.bytes FROM messages m JOIN users u ON u.id=m.uid LEFT JOIN attachments a ON a.mid=m.id WHERE rid=? ORDER BY m.id DESC LIMIT 100""",(rid,))))[::-1]
+        messages = list(map(dict,db.execute("""SELECT m.id,u.name,p.avatar,p.frame,m.body,m.stamp,a.name AS filename,a.bytes FROM messages m JOIN users u ON u.id=m.uid LEFT JOIN profiles p ON p.uid=m.uid LEFT JOIN attachments a ON a.mid=m.id WHERE rid=? ORDER BY m.id DESC LIMIT 100""",(rid,))))[::-1]
     return dict(spaceName=space["name"],rooms=rooms,owner=space["owner"],messages=messages,people=[{k:v for k,v in c.items() if k!="seen"} for c in calls.values() if c["sid"]==sid],signals=signals.pop(uid,[]) if uid in calls and calls[uid]["sid"]==sid else [])
 
 class Handler(SimpleHTTPRequestHandler):

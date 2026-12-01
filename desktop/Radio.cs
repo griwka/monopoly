@@ -25,7 +25,7 @@ internal class RadioWindow : Form {
     WebView2 view;
     readonly X509Certificate2 root;
     readonly Dictionary<string,string> mime = new Dictionary<string,string> {
-        {"rnnoise.wasm","application/wasm"},{"noise-nodes.js","text/javascript"},{"rnnoise-worklet.js","text/javascript"},{"sound.js","text/javascript; charset=utf-8"},{"index.html","text/html; charset=utf-8"},{"app.js","text/javascript; charset=utf-8"},
+        {"kit.js","text/javascript"},{"kit-assets.js","text/javascript"},{"rnnoise.wasm","application/wasm"},{"noise-nodes.js","text/javascript"},{"rnnoise-worklet.js","text/javascript"},{"sound.js","text/javascript; charset=utf-8"},{"index.html","text/html; charset=utf-8"},{"app.js","text/javascript; charset=utf-8"},
         {"style.css","text/css"},{"manifest.json","application/json"},{"icon.png","image/png"}
     };
     static Stream Resource(string name) { return Assembly.GetExecutingAssembly().GetManifestResourceStream(name); }
@@ -102,10 +102,30 @@ internal class RadioWindow : Form {
         DwmSetWindowAttribute(Handle,35,ref titleColor,sizeof(int));
     }
 
+    NotifyIcon tray;
+    readonly Dictionary<string,Icon> trayIcons = new Dictionary<string,Icon>();
+    void SetTray(string state) {
+        if(tray==null || !trayIcons.ContainsKey(state)) return;
+        tray.Icon=trayIcons[state];
+        tray.Text="Alo · "+new Dictionary<string,string>{{"online","На связи"},{"offline","Нет связи"},{"muted","Микрофон выключен"},{"in-call","В голосовом канале"},{"streaming","Показ экрана"}}[state];
+    }
+    void InitTray() {
+        foreach(string state in new[]{"online","offline","muted","in-call","streaming"})
+            using(var data=Resource("tray-"+state+".ico")) trayIcons[state]=new Icon(data);
+        var menu=new ContextMenuStrip();
+        Action restore=()=>{Show();if(WindowState==FormWindowState.Minimized)WindowState=FormWindowState.Normal;Activate();};
+        menu.Items.Add("Открыть Alo",null,(s,e)=>restore());
+        menu.Items.Add("Скрыть в трей",null,(s,e)=>Hide());
+        menu.Items.Add("Выйти",null,(s,e)=>Close());
+        tray=new NotifyIcon{ContextMenuStrip=menu};
+        SetTray("offline");tray.Visible=true;tray.DoubleClick+=(s,e)=>restore();
+        FormClosed+=(s,e)=>{tray.Visible=false;tray.Dispose();menu.Dispose();foreach(var icon in trayIcons.Values)icon.Dispose();};
+    }
     readonly bool testWindow;
     protected override bool ShowWithoutActivation { get { return testWindow; } }
     public RadioWindow(bool testWindow) {
         this.testWindow = testWindow;
+        if(!testWindow)InitTray();
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         BackColor=Color.FromArgb(32,32,39);
         Text = "Alo"; Width = 1120; Height = 760; MinimumSize = new Size(720,480);
@@ -192,6 +212,7 @@ internal class RadioWindow : Form {
         core.WebMessageReceived+=(s,e)=>{
             if(!e.Source.StartsWith(Local,StringComparison.Ordinal)) return;
             string message=e.TryGetWebMessageAsString();
+            if(message.StartsWith("tray:",StringComparison.Ordinal)){SetTray(message.Substring(4));return;}
             if(message=="stream:expand" || message=="stream:restore") ExpandPlayer(message=="stream:expand");
             else if(message.StartsWith("save\n",StringComparison.Ordinal)) {
                 string[] fields=message.Split(new[]{'\n'},3);
