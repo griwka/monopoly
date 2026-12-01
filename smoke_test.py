@@ -84,6 +84,16 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d, sync_playwrig
         a.locator("#controls").wait_for(state="hidden")
         for pg in (a,b):pg.evaluate("pcs.length=0")
 
+        a.locator("#soundSettings").click();a.locator("#tab-alertsPage").click()
+        assert a.locator("#cueVolume").input_value()=="8"
+        assert a.locator("#soundEvents input").count()==28
+        a.locator("#soundEvents summary").first.click()
+        a.locator('[data-sound="incoming-call"]').uncheck()
+        a.locator("#cueVolume").fill("0")
+        a.reload();a.locator("#soundSettings").click();a.locator("#tab-alertsPage").click()
+        assert a.locator("#cueVolume").input_value()=="0"
+        assert not a.locator('[data-sound="incoming-call"]').is_checked()
+        a.locator("#closeSound").click()
         a.locator("#profileButton").click();a.locator("#bindLogin").click()
         a.locator("#loginName").fill("qa-user");a.locator("#loginPass").fill("test-only-password-41")
         a.locator("#loginForm button").last.click();a.locator("#loginDialog").wait_for(state="hidden");a.locator("#closeSound").click()

@@ -31,7 +31,7 @@ async function api(action, data = {}) {
   if (!res.ok) throw Error(reply.error || "Ошибка сервера");
   return reply;
 }
-function run(fn) { return (...args) => Promise.resolve().then(()=>fn(...args)).catch(err=>{notify(messageFor(err));AloMotion.play(by("notice"),"error");}); }
+function run(fn) { return (...args) => Promise.resolve().then(()=>fn(...args)).catch(err=>{cue("error");notify(messageFor(err));AloMotion.play(by("notice"),"error");}); }
 function ask(title, action, kind=false, cancel=true) {
   by("existingLogin").hidden=cancel;by("inviteField").hidden=true;promptAction=action; by("promptTitle").textContent=title; by("kind").hidden=!kind;
   by("error").textContent=""; by("value").value=""; by("cancel").hidden=!cancel;
@@ -141,7 +141,7 @@ async function uploadFile(file,peer=null){
   if(!file.size || file.size>8*1024*1024)throw Error("Выберите файл от 1 байта до 8 МиБ.");
   const content=await new Promise((ok,fail)=>{const reader=new FileReader();reader.onload=()=>ok(reader.result.split(",")[1]);reader.onerror=()=>fail(reader.error);reader.readAsDataURL(file);});
   by("transferArt").hidden=false;by("transferArt").replaceChildren(art("motion","file-transfer"));
-  try{notify("Отправляем файл…");await api(peer?"direct_upload":"upload",{...target,name:file.name,content});notify("");await refresh();}finally{by("transferArt").hidden=true;}
+  try{notify("Отправляем файл…");await api(peer?"direct_upload":"upload",{...target,name:file.name,content});cue("file-complete");notify("");await refresh();}finally{by("transferArt").hidden=true;}
 }
 by("file").onchange=run(async()=>{const f=by("file").files[0];by("file").value="";await uploadFile(f);});
 const compose=by("composer");
@@ -192,6 +192,13 @@ by("composer").onsubmit=e=>{e.preventDefault();run(async()=>{
   const text=by("message").value;if(!text.trim())return;
   await api("send",{rid,text,reply:replyRoom===rid?replyId:null});clearReply();if(by("message").value===text)by("message").value=""; await refresh();
 })();};
+function mentionsMe(text){
+  const value=text.toLocaleLowerCase(),needle="@"+user.name.toLocaleLowerCase();
+  for(let at=value.indexOf(needle);at>=0;at=value.indexOf(needle,at+1)){
+    if(!/[\p{L}\p{N}_]/u.test(value[at-1]||"") && !/[\p{L}\p{N}_]/u.test(value[at+needle.length]||""))return true;
+  }
+  return false;
+}
 function draw(state) {
   if(replyRoom!==rid)clearReply();
   const names=state.typing||[];by("typingState").hidden=!names.length;by("typingNames").textContent=names.join(", ")+" печатает…";
@@ -233,7 +240,7 @@ function draw(state) {
       if(prior){prior.querySelector("b").textContent=m.name;const quote=prior.querySelector("blockquote");if(quote&&!m.quote)quote.remove();reaction(prior.querySelector('.react'),m);decorate(prior.querySelector('.avatar'),m.avatar,m.frame);existing.delete(m.id);continue;}
       const a=el("article","");
       a.dataset.mid=m.id;
-      if(roomWasOpen && m.id>lastId){a.className=m.uid===user.id?"alo-message-out":"alo-message-in";if(m===state.messages.at(-1) && m.uid!==user.id && user.status!=="Не беспокоить")alertDesktop("message");if(m===state.messages.at(-1))cue(m.uid===user.id?"message-out":"message-in");}
+      if(roomWasOpen && m.id>lastId){a.className=m.uid===user.id?"alo-message-out":"alo-message-in";if(m===state.messages.at(-1) && m.uid!==user.id && user.status!=="Не беспокоить")alertDesktop("message");if(m===state.messages.at(-1))cue(m.uid===user.id?"message-out":mentionsMe(m.body)?"mention":"message-in");}
       const avatar=el("span",initials(m.name));avatar.className="avatar";decorate(avatar,m.avatar,m.frame);
       avatar.setAttribute("aria-hidden","true");
       const body=el("div","");
@@ -243,7 +250,7 @@ function draw(state) {
       body.append(el("b",m.name),time,m.filename?attachment(m):messageBody(m.body));
       if(m.quote)body.insertBefore(el("blockquote",m.quote),body.children[2]);
       const tools=el("div","");tools.className="msgTools";
-      const like=el("button","");like.className="react";reaction(like,m);like.onclick=run(async()=>{await api("react",{mid:m.id,rid,on:like.dataset.on!=="1"});AloMotion.play(like,"reaction");await refresh();});
+      const like=el("button","");like.className="react";reaction(like,m);like.onclick=run(async()=>{await api("react",{mid:m.id,rid,on:like.dataset.on!=="1"});cue("reaction");AloMotion.play(like,"reaction");await refresh();});
       const reply=el("button","Ответить");reply.onclick=()=>{replyId=m.id;replyRoom=rid;by("replyExcerpt").textContent=m.name+" · "+m.body.slice(0,100);by("replyStrip").hidden=false;by("message").focus();};
       tools.append(like,reply);
       if(m.uid===user.id){
@@ -416,7 +423,7 @@ function dispose(id){
   p.meter?.close();p.pc.close();for(const node of p.nodes)node.remove();peers.delete(id);
 }
 async function leave(){
-  stopRecording();cameraActive=false;by("camera").textContent="Камера";by("camera").setAttribute("aria-pressed","false");const old=privateRoom||sid,key=privateRoom;privateRoom=null;if(voice)cue("voice-leave");voice=null;version++;updateTray();
+  stopRecording();cameraActive=false;by("camera").textContent="Камера";by("camera").setAttribute("aria-pressed","false");const old=privateRoom||sid,key=privateRoom;privateRoom=null;if(voice)cue(key?"call-ended":"voice-leave");if(screen)cue("stream-stop");voice=null;version++;updateTray();
   for(const id of peers.keys())dispose(id);
   for(const stream of [screen,mic])closeStream(stream);
   localMeter?.close();localMeter=null;showPeople([]);by("preview").srcObject=null;by("casting").hidden=true;screen=mic=null;by("controls").hidden=true;by("motionState").hidden=true;
@@ -429,7 +436,7 @@ async function connect(c,privateKey=null){
   motion("connecting","Подключение микрофона");
   const stream=await openMic();
   try{ice=(await api("voice",{sid:privateKey||sid,rid:c.id})).iceServers;privateRoom=privateKey;}catch(e){closeStream(stream);throw e;}
-  if(ptt.checked)stream.getAudioTracks()[0].enabled=false;by("mute").disabled=ptt.checked;cue("voice-join");mic=stream;localMeter=meter(mic);voice=c.id;publishStatus();version++;notify("");by("controls").hidden=false;by("callName").textContent=c.name;
+  if(ptt.checked)stream.getAudioTracks()[0].enabled=false;by("mute").disabled=ptt.checked;if(!privateKey)cue("voice-join");mic=stream;localMeter=meter(mic);voice=c.id;publishStatus();version++;notify("");by("controls").hidden=false;by("callName").textContent=c.name;
   by("mute").textContent=ptt.checked?"Микрофон · удерживай V":"Выключить микрофон";by("share").textContent="Показать экран";
   await refresh();
 }
@@ -517,10 +524,11 @@ by("record").onclick=run(()=>{
   if(!screen || !window.MediaRecorder)throw Error("Запись недоступна на этом устройстве.");
   const parts=[];let bytes=0;
   const r=new MediaRecorder(screen);r.ondataavailable=e=>{if(e.data.size){parts.push(e.data);bytes+=e.data.size;if(bytes>=128*1024*1024 && r.state==="recording"){r.stop();notify("Запись сохранена по достижении 128 МиБ.");}}};
-  r.onstop=()=>{recorder=null;by("record").textContent="Записать свой показ";if(parts.length)saveBlob(new Blob(parts,{type:r.mimeType}),"Alo-"+Date.now()+(r.mimeType.includes("mp4")?".mp4":".webm"));};
+  r.onstop=()=>{cue("record-stop");recorder=null;by("record").textContent="Записать свой показ";if(parts.length)saveBlob(new Blob(parts,{type:r.mimeType}),"Alo-"+Date.now()+(r.mimeType.includes("mp4")?".mp4":".webm"));};
   r.start(1000);recorder=r;by("record").textContent="Остановить запись";cue("record-start");
 });
 async function stopShare(){
+  if(screen)cue("stream-stop");
   stopRecording();
   cameraActive=false;by("camera").setAttribute("aria-pressed","false");by("camera").textContent="Камера";const old=screen;screen=null;broadcastId=null;for(const p of peers.values())p.subscribed=false;
   old?.getTracks().forEach(t=>t.stop());by("casting").hidden=true;by("preview").srcObject=null;
@@ -560,7 +568,7 @@ async function makePeer(other,self){
   if(user.id<other.id)statusChannel(p,pc.createDataChannel("voice-status"));
   else pc.ondatachannel=e=>statusChannel(p,e.channel);
   pc.onicecandidate=e=>{if(e.candidate)run(()=>signal({candidate:e.candidate}))();};
-  pc.onconnectionstatechange=()=>{if(pc.connectionState==="disconnected")motion("reconnecting","Связь прервалась");if(pc.connectionState==="connected")publishStatus();if(pc.connectionState==="failed")motion("network-error","Ошибка соединения");if(pc.connectionState==="failed")notify("Прямое соединение не удалось. Проверьте доступность TURN и переподключитесь к каналу.");};
+  pc.onconnectionstatechange=()=>{if(["failed","disconnected"].includes(pc.connectionState) && !p.lost){p.lost=true;cue("connection-lost");}if(pc.connectionState==="connected"){if(p.lost)cue("reconnected");else if(privateRoom && !p.everConnected)cue("call-connected");p.everConnected=true;p.lost=false;}if(pc.connectionState==="disconnected")motion("reconnecting","Связь прервалась");if(pc.connectionState==="connected")publishStatus();if(pc.connectionState==="failed")motion("network-error","Ошибка соединения");if(pc.connectionState==="failed")notify("Прямое соединение не удалось. Проверьте доступность TURN и переподключитесь к каналу.");};
   pc.ontrack=e=>{
     const t=e.track,node=document.createElement(t.kind==="video"?"video":"audio");
     node.autoplay=true;node.playsInline=true;node.controls=t.kind==="video";node.title=other.name;
@@ -640,8 +648,10 @@ function motion(id,label){
   const n=by("motionState");if(n.dataset.state!==id){n.replaceChildren(art("motion",id),document.createTextNode(label));n.dataset.state=id;}
   n.hidden=false;
 }
-let newestDm=null;
+let newestDm=null,previousRequests=null;
 async function renderRing(r){
+  if(r.requests){if(previousRequests && r.requests.some(id=>!previousRequests.has(id)) && user.status!=="Не беспокоить")cue("friend-request");previousRequests=new Set(r.requests);}
+  if(r.declined && r.declined===ringKey)cue("call-declined");
   if(r.unread!==undefined){by("unreadDm").textContent=r.unread||"";by("contacts").title=r.unread?"Непрочитанные сообщения: "+r.unread:"Друзья и личные сообщения";
     if(newestDm!==null && r.latest>newestDm && user.status!=="Не беспокоить"){cue("dm");alertDesktop("message");}
     newestDm=Math.max(newestDm||0,r.latest||0);
@@ -666,7 +676,7 @@ async function renderRing(r){
 }
 async function ringAction(action,data){
   if(ringBusy){if(action==="ring")return;while(ringBusy)await new Promise(ok=>setTimeout(ok,40));}
-  ringBusy=true;try{const result=await api(action,data);if(action==="dial" || action==="answer")joinIntent=result.key;await renderRing(result);}finally{ringBusy=false;}
+  ringBusy=true;try{const result=await api(action,data);if(action==="hangup" && !by("answer").hidden)cue("call-declined");if(action==="dial" || action==="answer")joinIntent=result.key;await renderRing(result);}finally{ringBusy=false;}
 }
 by("answer").onclick=run(()=>ringAction("answer",{key:ringKey}));
 by("hangup").onclick=run(()=>ringAction("hangup",{key:ringKey}));
@@ -683,7 +693,7 @@ by("loginForm").onsubmit=async e=>{e.preventDefault();const button=e.submitter;b
 }catch(error){by("loginError").textContent=messageFor(error);}finally{button.disabled=false;}};
 by("logout").onclick=run(async()=>{if(voice)await leave();await api("logout");localStorage.removeItem("radioToken");location.reload();});
 by("accountForm").onsubmit=e=>{e.preventDefault();run(async()=>{const fields={name:by("accountName").value,bio:by("accountBio").value,status:by("accountStatus").value,private:by("privateBio").checked};
-  await api("account",fields);Object.assign(user,fields);by("profile").textContent=user.name;by("myAvatar").textContent=initials(user.name);by("soundMessage").textContent="Профиль сохранён.";AloMotion.play(by("soundMessage"),"success");})();};
+  await api("account",fields);Object.assign(user,fields);by("profile").textContent=user.name;by("myAvatar").textContent=initials(user.name);by("soundMessage").textContent="Профиль сохранён.";cue("success");AloMotion.play(by("soundMessage"),"success");})();};
 let membersKey="",membersBusy=false;
 async function loadMembers(){
   if(!sid||by("membersDialog").hidden||membersBusy)return;

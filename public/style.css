@@ -205,3 +205,5 @@ summary>img{width:16px;vertical-align:middle;margin:0 6px}#networkInfo{font-size
 #preferencesNav img{width:18px}#preferencesNav button[aria-pressed=true]{color:var(--text);background:var(--panel);box-shadow:inset 3px 0 var(--accent)}
 .prefPage{align-self:start;display:grid;gap:12px;min-width:0}.prefPage kbd{padding:1px 5px;background:var(--panel);border-radius:3px}
 @media(max-width:600px){#soundDialog>.fields{grid-template-columns:1fr}#preferencesNav{display:flex;overflow:auto}#preferencesNav button{font-size:12px;white-space:nowrap}#preferencesNav img{display:none}}
+
+#soundEvents details{padding:7px 0;border-top:1px solid var(--line)}#soundEvents summary{cursor:pointer}#soundEvents details>div{display:flex;align-items:center;justify-content:space-between;margin:5px 0}#soundEvents label{display:flex;align-items:center;gap:8px}#soundEvents button{padding:4px 9px}

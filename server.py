@@ -19,6 +19,7 @@ lock = threading.Lock()
 calls = {}
 signals = {}
 rings = {}
+declined = {}
 typists = {}
 login_attempts = []
 presence = {}
@@ -93,6 +94,7 @@ def call_control(db,action,data,uid):
     if action in ("answer","hangup"):
         check(data.get("key")==key,"Вызов уже завершён")
         if action=="hangup":
+            if not ring["accepted"] and uid==ring["pair"][1]:declined[ring["pair"][0]]=key
             end_ring(key)
             return {}
         check(uid==ring["pair"][1],"Вызов принимает собеседник")
@@ -158,7 +160,7 @@ def dispatch(db, action, data, token):
         result=call_control(db,action,data,uid)
         if action=="ring":
             unread=db.execute("SELECT COUNT(*),MAX(d.id) FROM direct d LEFT JOIN direct_read r ON r.uid=? AND r.peer=d.sender JOIN friends f ON f.accepted=1 AND ((f.sender=d.sender AND f.recipient=d.recipient) OR (f.recipient=d.sender AND f.sender=d.recipient)) WHERE d.recipient=? AND d.id>COALESCE(r.mid,0)",(uid,uid)).fetchone()
-            result.update(unread=unread[0],latest=unread[1])
+            result.update(unread=unread[0],latest=unread[1],declined=declined.pop(uid,None),requests=[row[0] for row in db.execute("SELECT sender FROM friends WHERE recipient=? AND accepted=0",(uid,))])
         return result
     if action=="account":
         name=field(data,"name",40)

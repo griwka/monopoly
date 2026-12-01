@@ -3,10 +3,39 @@ const by=id=>document.getElementById(id);
 export function art(group,id,alt=""){
   const img=new Image();img.src=assets[group][id];img.alt=alt;return img;
 }
-export function cue(event){
-  const level=Number(localStorage.aloCueVolume||0);
-  if(!level || !assets.sounds[event])return;
-  const audio=new Audio(assets.sounds[event]);audio.volume=Math.min(.25,level/100);audio.play().catch(()=>{});
+const soundGroups={
+  "Звонки":{"incoming-call":"Входящий вызов","outgoing-call":"Исходящий вызов","call-connected":"Соединение установлено","call-declined":"Вызов отклонён","call-ended":"Звонок завершён","voice-join":"Вход в голосовой канал","voice-leave":"Выход из голосового канала"},
+  "Чат":{"message-in":"Получено сообщение","message-out":"Сообщение отправлено","dm":"Личное сообщение","mention":"Упоминание моего имени","friend-request":"Заявка в друзья","reaction":"Реакция","file-complete":"Файл передан"},
+  "Микрофон и трансляция":{"mic-on":"Микрофон включён","mic-off":"Микрофон выключен","deafen-on":"Звук выключен","deafen-off":"Звук включён","stream-start":"Начало показа","stream-stop":"Конец показа","record-start":"Начало записи","record-stop":"Конец записи"},
+  "Приложение":{"startup":"Запуск Alo","ui-click":"Нажатие кнопки","success":"Успешное действие","error":"Ошибка","connection-lost":"Потеря соединения","reconnected":"Связь восстановлена"}
+};
+function cueVolume(){
+  const raw=localStorage.getItem("aloCueVolume"),n=raw===null?8:Number(raw);
+  return Number.isFinite(n)?Math.min(100,Math.max(0,n)):8;
+}
+export function cue(event,preview=false){
+  const level=cueVolume();
+  if(!level || !assets.sounds[event] || (!preview && localStorage.getItem("alo.sound."+event)==="off"))return;
+  const audio=new Audio(assets.sounds[event]);audio.volume=level/100;return audio.play().catch(error=>{if(event==="startup" && !preview && error.name==="NotAllowedError" && !navigator.userActivation?.hasBeenActive)window.addEventListener("click",()=>cue("startup"),{once:true});});
+}
+function setupCueControls(){
+  const volume=by("cueVolume"),readout=by("cuePercent");
+  volume.value=cueVolume();readout.value=volume.value+"%";
+  volume.oninput=()=>{localStorage.aloCueVolume=volume.value;readout.value=volume.value+"%";};
+  volume.onchange=()=>cue("success",true);
+  for(const [group,entries] of Object.entries(soundGroups)){
+    const section=document.createElement("details"),summary=document.createElement("summary");summary.textContent=group;section.append(summary);
+    for(const [event,name] of Object.entries(entries)){
+      const row=document.createElement("div"),label=document.createElement("label"),check=document.createElement("input"),listen=document.createElement("button");
+      check.type="checkbox";check.checked=localStorage.getItem("alo.sound."+event)!=="off";check.dataset.sound=event;
+      check.onchange=()=>localStorage.setItem("alo.sound."+event,check.checked?"on":"off");
+      label.append(check,document.createTextNode(name));listen.type="button";listen.textContent="▶";listen.setAttribute("aria-label","Прослушать: "+name);
+      listen.onclick=()=>cue(event,true);row.append(label,listen);section.append(row);
+    }
+    by("soundEvents").append(section);
+  }
+  document.addEventListener("click",e=>{if(e.isTrusted && e.target.closest("button") && !e.target.closest("#alertsPage"))cue("ui-click");},true);
+  cue("startup");
 }
 function choice(id,options,apply){
   const field=by(id);
@@ -29,8 +58,7 @@ export function setupKit(send){
   choice("avatar",choices("avatars"),id=>{background(by("myAvatar"),"avatars",id);by("myAvatar").classList.toggle("decorated",!!id);});
   choice("frame",choices("frames"),id=>by("myAvatar").style.setProperty("--frame",id?'url("'+assets.frames[id]+'")':"none"));
   choice("cover",choices("server-backgrounds"),id=>background(document.querySelector(".banner .echoArt"),"server-backgrounds",id));
-  const volume=by("cueVolume");volume.value=localStorage.aloCueVolume||0;
-  volume.onchange=()=>{localStorage.aloCueVolume=volume.value;cue("success");};
+  setupCueControls();
   const picker=by("picker");
   by("openPicker").onclick=()=>picker.showModal();
   by("closePicker").onclick=()=>picker.close();
@@ -132,7 +160,7 @@ export function setupFriends(api,dial,attachment,uploadFile){
         if(m.quote){const quote=document.createElement("blockquote");quote.textContent=m.quote;line.append(quote);}
         line.append(m.filename?attachment(m,peer):messageBody(m.body));
         line.append(button("Ответить",()=>{reply=m.id;by("directReply").hidden=false;by("directReply").querySelector("span").textContent=m.body.slice(0,100);by("directText").focus();}),
-          button("♥ "+m.likes,async()=>{await api("direct_react",{mid:m.id,peer,on:!m.liked});await refresh();}));
+          button("♥ "+m.likes,async()=>{await api("direct_react",{mid:m.id,peer,on:!m.liked});cue("reaction");await refresh();}));
         h.append(line);
       }
       h.scrollTop=h.scrollHeight;
