@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "id": "matcha",
+  "name": "Matcha",
+  "description": "Светлая шалфейная гамма",
+  "mode": "light",
+  "colors": {
+    "bg": "#F2F5ED",
+    "rail": "#DCE6D8",
+    "side": "#E7EEE1",
+    "panel": "#FFFFFF",
+    "text": "#27382F",
+    "muted": "#526653",
+    "accent": "#336A4B",
+    "green": "#236342",
+    "red": "#B12F46",
+    "purple": "#6650A2"
+  },
+  "radius": 12,
+  "spacing": 12,
+  "fontSize": 14,
+  "sidebarWidth": 220,
+  "opacity": 100,
+  "wallpaper": "none",
+  "wallpaperStrength": 18,
+  "motion": true
+}

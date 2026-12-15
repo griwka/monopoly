@@ -1,0 +1,187 @@
+<Window x:Class="Alo.Client.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="using:Alo.Client.Controls" Title="Alo">
+<Grid x:Name="Root" Background="{StaticResource AloBackground}" RequestedTheme="Dark">
+<Grid.Resources>
+ <DataTemplate x:Key="OnlineVoicePeerTemplate" x:DataType="local:VoiceRowItem">
+  <local:ParticipantRow OnlineVisual="{x:Bind Visual, Mode=OneWay}" OnlinePeerClicked="OnlinePeerClick" Unloaded="VoiceRowUnloaded"/>
+ </DataTemplate>
+ <Style x:Key="OnlineVoiceRowContainer" TargetType="ListViewItem">
+  <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+  <Setter Property="Padding" Value="0"/>
+ </Style>
+</Grid.Resources>
+<Grid.RowDefinitions><RowDefinition Height="34"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+<Grid x:Name="TitleDrag" Background="{StaticResource AloRail}"><StackPanel Orientation="Horizontal" Spacing="8" Margin="16,0,0,0" VerticalAlignment="Center"><Image Source="ms-appx:///Assets/logo.png" Width="22" Height="22"/><TextBlock Text="Alo" FontSize="12" FontWeight="Bold" Foreground="{StaticResource AloText}"/></StackPanel><TextBlock x:Name="ModeLabel" Text="НАТИВНЫЙ UI · ДЕМО" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="11" Foreground="{StaticResource AloMuted}"/></Grid>
+<Grid Grid.Row="1" x:Name="Shell" Visibility="Collapsed"><Grid.ColumnDefinitions><ColumnDefinition x:Name="RailWidth" Width="74"/><ColumnDefinition x:Name="SideWidth" Width="254"/><ColumnDefinition Width="*"/><ColumnDefinition x:Name="MemberWidth" Width="210"/></Grid.ColumnDefinitions>
+<Grid Background="{StaticResource AloRail}" Padding="9,15"><Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+<StackPanel Spacing="10" HorizontalAlignment="Center"><Button Style="{StaticResource AloIconButton}" Width="48" Height="48" CornerRadius="16" Click="ProfileClick" AutomationProperties.Name="Мой профиль"><Image Source="ms-appx:///Assets/logo.png" Width="27"/></Button><Button Style="{StaticResource AloIconButton}" Width="48" Height="48" CornerRadius="16" Click="FriendsClick" AutomationProperties.Name="Друзья"><Image Source="ms-appx:///Assets/Icons/01-interface/friends.png" Width="27"/></Button><Border Height="1" Background="{StaticResource AloLine}" Margin="6,6"/><ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="CommunityRail" Spacing="8"/></ScrollViewer><Button Style="{StaticResource AloIconButton}" Width="48" Height="48" CornerRadius="16" Click="CreateClick" AutomationProperties.Name="Создать сообщество"><Image Source="ms-appx:///Assets/Icons/01-interface/create.png" Width="27"/></Button><Button Style="{StaticResource AloIconButton}" Width="48" Height="48" CornerRadius="16" Click="JoinCommunityClick" AutomationProperties.Name="Вступить по коду"><Image Source="ms-appx:///Assets/Icons/01-interface/link.png" Width="27"/></Button></StackPanel>
+</Grid>
+<Grid Grid.Column="1" Background="{StaticResource AloSidebar}"><Grid.RowDefinitions><RowDefinition Height="84"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="60"/></Grid.RowDefinitions>
+<Grid><Image Source="ms-appx:///Assets/banner.png" Stretch="UniformToFill"/><TextBlock x:Name="CommunityName" Text="Monopoliya" VerticalAlignment="Bottom" Margin="17,0,10,20" FontSize="21" FontWeight="Bold" TextTrimming="CharacterEllipsis" Foreground="{StaticResource AloText}"/></Grid>
+<ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"><StackPanel Padding="12" Spacing="3"><Button x:Name="OnlineInviteButton" Style="{StaticResource AloButton}" Click="InviteClick" HorizontalAlignment="Stretch"><StackPanel Orientation="Horizontal" Spacing="8"><Image Source="ms-appx:///Assets/Icons/01-interface/invite.png" Width="20"/><TextBlock Text="Пригласить друзей"/></StackPanel></Button>
+<TextBlock x:Name="CommunityRole" Style="{StaticResource AloMutedText}" Margin="8,4"/>
+<Button x:Name="CommunitySettingsButton" Style="{StaticResource AloButton}" Content="Настройки сообщества" Click="CommunitySettingsClick" HorizontalAlignment="Stretch"/>
+<TextBlock Style="{StaticResource AloSection}" Text="ТЕКСТОВЫЕ КАНАЛЫ"/>
+<StackPanel x:Name="TextChannelList" Spacing="3"/>
+<TextBlock Style="{StaticResource AloSection}" Text="ГОЛОСОВЫЕ КАНАЛЫ"/>
+<StackPanel x:Name="VoiceChannelList" Spacing="3"/>
+<ListView x:Name="OnlineSidebarRoster" Visibility="Collapsed" MaxHeight="184" Margin="6,0,0,3" SelectionMode="None"
+ ItemTemplate="{StaticResource OnlineVoicePeerTemplate}" ItemContainerStyle="{StaticResource OnlineVoiceRowContainer}"
+ ScrollViewer.HorizontalScrollMode="Disabled" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+ AutomationProperties.Name="Участники в голосовом канале">
+ <ListView.ItemsPanel><ItemsPanelTemplate><ItemsStackPanel/></ItemsPanelTemplate></ListView.ItemsPanel>
+</ListView>
+<StackPanel x:Name="VoiceChannelsBelow" Spacing="3"/>
+<Button x:Name="AddChannelButton" Content="＋ Добавить канал" Click="AddChannelClick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Background="Transparent" BorderThickness="0" Foreground="{StaticResource AloMuted}"/>
+<TextBlock x:Name="DmHeading" Style="{StaticResource AloSection}" Text="ЛИЧНЫЕ СООБЩЕНИЯ"/>
+<StackPanel x:Name="DmList" Spacing="3"/><Button x:Name="ResumeCallButton" Visibility="Collapsed" Style="{StaticResource AloPrimaryButton}" Click="ResumeCallClick" Content="Вернуться к звонку" HorizontalAlignment="Stretch"/></StackPanel></ScrollViewer>
+<Border Grid.Row="2" x:Name="VoicePanel" Visibility="Collapsed" Background="{StaticResource AloPanel}" CornerRadius="12" Margin="8" Padding="10"><StackPanel Spacing="8">
+ <StackPanel x:Name="OnlineCallStrip" Visibility="Collapsed" Spacing="6">
+  <Grid ColumnSpacing="6">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+   <TextBlock x:Name="OnlineCallName" Style="{StaticResource AloName}" VerticalAlignment="Center"/>
+   <Button x:Name="OpenCallMini" Grid.Column="1" Style="{StaticResource AloIconButton}" Click="ResumeCallClick"
+           AutomationProperties.Name="Открыть карточку звонка" ToolTipService.ToolTip="Открыть карточку звонка">
+    <Image Width="20" Source="ms-appx:///Assets/Icons/01-interface/call.png"/>
+   </Button>
+  </Grid>
+  <TextBlock x:Name="OnlineCallState" Style="{StaticResource AloMutedText}" TextWrapping="Wrap"/>
+  <StackPanel Orientation="Horizontal" Spacing="6">
+   <Button x:Name="OnlineCallAccept" Style="{StaticResource AloPrimaryButton}" Click="OnlineAcceptClick" Content="Принять"/>
+   <Button x:Name="OnlineCallEnd" Style="{StaticResource AloButton}" Click="OnlineEndClick" Content="Отклонить"/>
+  </StackPanel>
+ </StackPanel>
+ <StackPanel x:Name="VoiceDevicePanel" Spacing="8">
+ <TextBlock x:Name="VoiceConnectionLabel" Text="● Голос подключён" Foreground="{StaticResource AloGreen}" FontWeight="SemiBold"/><TextBlock x:Name="VoicePanelStatus" TextTrimming="CharacterEllipsis" Text="Игровая" Foreground="{StaticResource AloMuted}" FontSize="12"/><StackPanel Orientation="Horizontal" Spacing="4"><Button x:Name="MicMini" Style="{StaticResource AloIconButton}" Click="MicClick" AutomationProperties.Name="Микрофон"><Image x:Name="MicMiniIcon" Width="20"/></Button><Button x:Name="SoundMini" Style="{StaticResource AloIconButton}" Click="SoundClick" AutomationProperties.Name="Звук"><Image x:Name="SoundMiniIcon" Width="20"/></Button><Button x:Name="ShareMini" Style="{StaticResource AloIconButton}" Click="ShareClick" AutomationProperties.Name="Трансляция"><Image Width="20" Source="ms-appx:///Assets/Icons/02-voice-stream/screen-share.png"/></Button><Button x:Name="LeaveMini" Style="{StaticResource AloIconButton}" Click="LeaveClick" AutomationProperties.Name="Покинуть голос"><Image Width="20" Source="ms-appx:///Assets/Icons/02-voice-stream/hangup.png"/></Button>
+  <Button x:Name="OpenVoiceMini" Visibility="Collapsed" Width="32" Style="{StaticResource AloIconButton}" Click="OpenVoicePanelClick" AutomationProperties.Name="Участники звонка"><Image Width="20" Source="ms-appx:///Assets/Icons/02-voice-stream/participants.png"/></Button>
+ </StackPanel>
+ <Button x:Name="OnlineVoiceRetry" Visibility="Collapsed" Style="{StaticResource AloButton}" Click="ReconnectClick" Content="Подключиться снова"/>
+ </StackPanel></StackPanel></Border>
+<Grid Grid.Row="3" Background="{StaticResource AloSidebar}" Padding="10,8" ColumnSpacing="8"><Grid.ColumnDefinitions><ColumnDefinition Width="38"/><ColumnDefinition Width="*"/><ColumnDefinition Width="36"/></Grid.ColumnDefinitions><Border x:Name="BottomAvatarRing" BorderThickness="2" Background="{StaticResource AloAvatar}" CornerRadius="13"><Image x:Name="BottomAvatar" Width="32" Height="32" Source="ms-appx:///Assets/Avatars/classic.png"/></Border><Button Grid.Column="1" Click="ProfileClick" Padding="0" HorizontalContentAlignment="Left" Background="Transparent" BorderThickness="0"><StackPanel><TextBlock x:Name="BottomName" TextTrimming="CharacterEllipsis" Text="Griwka" Style="{StaticResource AloMessageName}"/><TextBlock x:Name="BottomStatus" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Text="В сети" Style="{StaticResource AloMutedText}"/></StackPanel></Button><Button Grid.Column="2" Style="{StaticResource AloIconButton}" Click="SettingsClick" AutomationProperties.Name="Настройки"><Image Width="20" Source="ms-appx:///Assets/Icons/01-interface/settings.png"/></Button></Grid></Grid>
+<Grid Grid.Column="2" x:Name="MainArea"><Grid.RowDefinitions><RowDefinition Height="62"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+<Grid Padding="22,0" BorderBrush="{StaticResource AloLine}" BorderThickness="0,0,0,1" ColumnSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="22"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><Image x:Name="HeaderIcon" Source="ms-appx:///Assets/Icons/01-interface/text-channel.png" Width="20"/><StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock x:Name="HeaderTitle" Text="# общий" Style="{StaticResource AloName}" FontSize="17" FontWeight="Bold"/><TextBlock x:Name="HeaderSub" Text="Пространство / Monopoliya" Style="{StaticResource AloMutedText}"/></StackPanel><StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="6"><Button x:Name="HeaderSearchButton" Style="{StaticResource AloIconButton}" Click="SearchClick" AutomationProperties.Name="Поиск"><Image Width="20" Source="ms-appx:///Assets/Icons/01-interface/search.png"/></Button><Button x:Name="HeaderCallButton" Style="{StaticResource AloIconButton}" Click="HeaderCallClick" AutomationProperties.Name="Позвонить или открыть голосовой канал"><Image Width="20" Source="ms-appx:///Assets/Icons/01-interface/call.png"/></Button><Button Style="{StaticResource AloIconButton}" Click="MembersClick" AutomationProperties.Name="Список участников"><Image Width="20" Source="ms-appx:///Assets/Icons/02-voice-stream/participants.png"/></Button></StackPanel></Grid>
+<Grid Grid.Row="1"><Grid x:Name="ChatView"><Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><ScrollViewer x:Name="ChatScroll" VerticalScrollBarVisibility="Auto"><StackPanel Padding="24,32,24,10" Spacing="10"><Border Background="{StaticResource AloSelection}" Width="62" Height="62" CornerRadius="14" HorizontalAlignment="Left"><TextBlock Text="#" FontSize="27" FontWeight="Bold" Foreground="{StaticResource AloAccent}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><TextBlock x:Name="Welcome" Text="Добро пожаловать в #общий" FontSize="24" FontWeight="Bold" TextWrapping="Wrap" Foreground="{StaticResource AloText}"/><TextBlock x:Name="HistoryIntro" Text="Здесь начинается история канала." Style="{StaticResource AloMutedText}" FontSize="14"/><Grid x:Name="DemoDateDivider" Margin="0,16,0,12" ColumnSpacing="10"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Border Height="1" Background="{StaticResource AloLine}"/><TextBlock Grid.Column="1" Text="Сегодня" FontSize="11" Foreground="{StaticResource AloMuted}"/><Border Grid.Column="2" Height="1" Background="{StaticResource AloLine}"/></Grid><StackPanel x:Name="Messages" Spacing="12"/></StackPanel></ScrollViewer>
+<StackPanel Grid.Row="1" Spacing="4"><Grid x:Name="ReplyBar" Visibility="Collapsed" Margin="20,4,20,0" Padding="10,5" Background="{StaticResource AloSelection}"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock x:Name="ReplyLabel" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Foreground="{StaticResource AloAccent}"/><Button Grid.Column="1" Content="×" Click="CancelReplyClick" AutomationProperties.Name="Отменить ответ"/></Grid><TextBlock x:Name="TypingLabel" Margin="24,0" Style="{StaticResource AloMutedText}" Visibility="Collapsed"/><Border Margin="20,4,20,20" Padding="6" CornerRadius="13" Background="{StaticResource AloPanel}" BorderBrush="{StaticResource AloLine}" BorderThickness="1"><Grid ColumnSpacing="6"><Grid.ColumnDefinitions><ColumnDefinition Width="36"/><ColumnDefinition Width="*"/><ColumnDefinition Width="36"/><ColumnDefinition Width="50"/></Grid.ColumnDefinitions><Button x:Name="AttachmentButton" Style="{StaticResource AloIconButton}" Click="AttachmentClick" AutomationProperties.Name="Прикрепить файл"><Image Width="20" Source="ms-appx:///Assets/Icons/01-interface/attachment.png"/></Button><TextBox x:Name="Composer" Grid.Column="1" PlaceholderText="Написать # общий" Background="Transparent" BorderThickness="0" KeyDown="ComposerKeyDown" MaxLength="4000" AutomationProperties.Name="Сообщение"/><Button x:Name="EmojiButton" Grid.Column="2" Style="{StaticResource AloIconButton}" Click="EmojiClick" AutomationProperties.Name="Эмодзи"><Image Width="20" Source="ms-appx:///Assets/Icons/01-interface/emoji.png"/></Button><Button x:Name="SendButton" Grid.Column="3" Style="{StaticResource AloPrimaryButton}" Click="SendClick" AutomationProperties.Name="Отправить"><Image Width="20" Source="ms-appx:///Assets/Icons/01-interface/send.png"/></Button></Grid></Border></StackPanel></Grid>
+<ScrollViewer x:Name="VoiceView" Visibility="Collapsed"><StackPanel Padding="24" Spacing="18"><TextBlock Text="Разговор без лишнего шума" FontSize="24" FontWeight="Bold" Foreground="{StaticResource AloText}"/><TextBlock x:Name="VoiceSubtitle" Text="Игровая · локальная демонстрация" Style="{StaticResource AloMutedText}"/><InfoBar x:Name="ShareBar" Severity="Informational" IsOpen="False" IsClosable="False" Title="Трансляция"/><Border x:Name="SharePreview" Visibility="Collapsed" Background="#15151D" CornerRadius="15" Padding="14"><StackPanel Spacing="8"><Image x:Name="ShareImage" Height="180" Stretch="Uniform"/><TextBlock x:Name="ShareDescription" TextWrapping="Wrap" Foreground="{StaticResource AloText}"/><TextBlock x:Name="ShareMeta" Style="{StaticResource AloMutedText}"/><StackPanel Orientation="Horizontal" Spacing="8"><Button Style="{StaticResource AloButton}" Content="Сменить источник" Click="ShareClick"/><Button x:Name="RecordButton" Style="{StaticResource AloButton}" Content="Запись (демо)" Click="RecordClick"/><Button Style="{StaticResource AloButton}" Content="Остановить" Click="StopShareClick"/></StackPanel></StackPanel></Border><Grid ColumnSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Border x:Name="ArtemCard" MinHeight="190" Background="{StaticResource AloPanel}" BorderBrush="{StaticResource AloGreen}" BorderThickness="1" CornerRadius="16" Padding="16"><StackPanel HorizontalAlignment="Stretch" VerticalAlignment="Center" Spacing="12"><Border Width="76" Height="76" Background="{StaticResource AloAvatar}" CornerRadius="24" HorizontalAlignment="Center"><TextBlock Text="A" FontSize="30" FontWeight="Bold" Foreground="#FFE0B9" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><TextBlock Text="artem" Style="{StaticResource AloCallName}" HorizontalAlignment="Center"/><TextBlock x:Name="ArtemCardState" Text="Говорит" Foreground="{StaticResource AloGreen}" HorizontalAlignment="Center" FontSize="12" TextWrapping="Wrap" TextAlignment="Center"/><Button Style="{StaticResource AloButton}" Content="Громкость" Click="ArtemVolumeClick" HorizontalAlignment="Center"/></StackPanel></Border><Border x:Name="MyCard" Grid.Column="1" MinHeight="190" Background="{StaticResource AloPanel}" BorderBrush="{StaticResource AloLine}" BorderThickness="1" CornerRadius="16" Padding="16"><StackPanel VerticalAlignment="Center" Spacing="12"><Border Width="76" Height="76" Background="{StaticResource AloAvatar}" CornerRadius="24" HorizontalAlignment="Center"><Image x:Name="CallSelfAvatar" Width="68" Height="68" Source="ms-appx:///Assets/Avatars/classic.png"/></Border><TextBlock x:Name="CallSelfName" Text="Griwka" Style="{StaticResource AloCallName}" HorizontalAlignment="Center"/><TextBlock x:Name="MyCardState" Text="В канале" FontSize="12" TextWrapping="Wrap" TextAlignment="Center" Foreground="{StaticResource AloMuted}"/></StackPanel></Border></Grid><TextBlock Text="Демонстрационные состояния Griwka" Style="{StaticResource AloSection}"/><StackPanel Orientation="Horizontal" Spacing="6"><Button Style="{StaticResource AloButton}" Content="Обычный" Click="NormalClick"/><Button Style="{StaticResource AloButton}" Content="Говорит" Click="SpeakingClick"/><Button Style="{StaticResource AloButton}" Content="Микрофон выкл." Click="MutedClick"/></StackPanel><StackPanel Orientation="Horizontal" Spacing="8"><Button Style="{StaticResource AloButton}" Content="Речь artem" Click="PeerSpeakingClick"/><Button Style="{StaticResource AloButton}" Content="Потеря связи / восстановить" Click="ReconnectClick"/></StackPanel><InfoBar x:Name="ConnectionBar" IsOpen="False" IsClosable="False" Severity="Warning" Title="Соединение"/><Button x:Name="WatchButton" Style="{StaticResource AloButton}" Content="Смотреть трансляцию artem (демо)" Click="WatchClick" HorizontalAlignment="Left"/><Button x:Name="RemoteRestartButton" Visibility="Collapsed" Style="{StaticResource AloButton}" Content="Демо: ведущий снова в эфире" Click="RemoteRestartClick" HorizontalAlignment="Left"/><Border x:Name="WatchPreview" Visibility="Collapsed" Background="#15151D" Padding="12" CornerRadius="12"><StackPanel Spacing="8"><Image x:Name="ViewerImage" Source="ms-appx:///Assets/Sources/source-1.png" Height="230" Stretch="Uniform"/><TextBlock Text="Просмотр · демонстрационный кадр" Foreground="{StaticResource AloText}"/><Slider Style="{StaticResource AloSlider}" x:Name="ViewerVolume" Header="Громкость трансляции" Minimum="0" Maximum="200" Value="100"/><Button Style="{StaticResource AloButton}" Content="Применить громкость" Click="ViewerVolumeClick"/><StackPanel Orientation="Horizontal" Spacing="8"><Button Style="{StaticResource AloButton}" x:Name="ExpandButton" Content="На весь экран" Click="ExpandWatchClick"/><Button Style="{StaticResource AloButton}" Content="Закрыть просмотр" Click="WatchClick"/></StackPanel><Button Style="{StaticResource AloButton}" Content="Демо: ведущий завершил показ" Click="RemoteEndedClick"/></StackPanel></Border></StackPanel></ScrollViewer>
+<Grid x:Name="OnlineVoiceView" Visibility="Collapsed" Padding="14" RowSpacing="12">
+ <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+ <StackPanel Spacing="6">
+  <TextBlock x:Name="OnlineVoiceTitle" Margin="5,0" Foreground="{StaticResource AloText}" FontSize="24" FontWeight="Bold" TextWrapping="Wrap"/>
+  <TextBlock x:Name="OnlineVoiceSubtitle" Margin="5,0" Style="{StaticResource AloMutedText}" TextWrapping="Wrap"/>
+  <StackPanel x:Name="OnlineShareDetails" Visibility="Collapsed" Spacing="6">
+   <TextBlock x:Name="OnlineShareMetrics" Style="{StaticResource AloMutedText}" TextWrapping="Wrap"/>
+   <Image x:Name="OnlineShareImage" AutomationProperties.Name="Предпросмотр трансляции" Height="128" Stretch="Uniform" HorizontalAlignment="Left"/>
+   <StackPanel Orientation="Horizontal" Spacing="6">
+    <Button x:Name="OnlineChangeSource" Style="{StaticResource AloButton}" Click="ChangeOnlineSourceClick" Content="Сменить источник"/>
+    <Button x:Name="OnlineRecord" Style="{StaticResource AloButton}" Click="RecordOnlineClick" Content="Записать"/>
+   </StackPanel>
+   <TextBlock x:Name="OnlineRecordState" Style="{StaticResource AloMutedText}" TextWrapping="Wrap"/>
+  </StackPanel>
+ </StackPanel>
+ <ProgressBar Grid.Row="1" x:Name="OnlineVoiceProgress" IsIndeterminate="True" Visibility="Collapsed" Height="3"/>
+ <Grid Grid.Row="2">
+  <GridView x:Name="OnlineVoiceRoster" SelectionMode="None" IsItemClickEnabled="False"
+      SizeChanged="VoiceGridResized" Loaded="VoiceGridLoaded" ScrollViewer.HorizontalScrollMode="Disabled"
+      ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Участники голосового канала">
+   <GridView.ItemContainerStyle>
+    <Style TargetType="GridViewItem">
+     <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+     <Setter Property="VerticalContentAlignment" Value="Stretch"/>
+     <Setter Property="Padding" Value="0"/>
+     <Setter Property="Margin" Value="0"/>
+    </Style>
+   </GridView.ItemContainerStyle>
+   <GridView.ItemTemplate>
+    <DataTemplate x:DataType="local:VoiceRowItem">
+     <local:ParticipantRow IsTile="True" Margin="5" OnlineVisual="{x:Bind Visual, Mode=OneWay}"
+         OnlinePeerClicked="OnlinePeerClick" Unloaded="VoiceRowUnloaded"/>
+    </DataTemplate>
+   </GridView.ItemTemplate>
+   <GridView.ItemsPanel><ItemsPanelTemplate><ItemsWrapGrid Orientation="Horizontal" ItemHeight="168" ItemWidth="192"/></ItemsPanelTemplate></GridView.ItemsPanel>
+  </GridView>
+  <TextBlock x:Name="OnlineVoiceEmpty" Style="{StaticResource AloMutedText}" IsHitTestVisible="False"
+    HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap"/>
+ </Grid>
+</Grid>
+<ScrollViewer x:Name="ProfileView" Visibility="Collapsed"><StackPanel Padding="24" Spacing="12"><Border CornerRadius="15" Height="155"><Image x:Name="ProfileBanner" Source="ms-appx:///Assets/banner.png" Stretch="UniformToFill"/></Border><Grid Width="96" Height="96" Margin="24,-48,0,0" HorizontalAlignment="Left"><Border Width="76" Height="76" Background="{StaticResource AloAvatar}" CornerRadius="24" BorderThickness="4" BorderBrush="{StaticResource AloBackground}"><Image x:Name="ProfileAvatar" Source="ms-appx:///Assets/Avatars/classic.png"/></Border><Image x:Name="ProfileFrame" Width="96" Height="96"/></Grid><TextBlock x:Name="ProfileName" Text="Griwka" Style="{StaticResource AloProfileName}" Margin="24,0,0,0"/><TextBlock x:Name="ProfileStatus" Text="● В сети" Foreground="{StaticResource AloGreen}" Margin="24,0,0,0"/><TextBlock x:Name="ProfileBio" Text="На связи" Margin="24,8,0,0" Foreground="{StaticResource AloText}" TextWrapping="Wrap"/><Button Style="{StaticResource AloPrimaryButton}" Content="Редактировать профиль" Click="EditProfileClick" HorizontalAlignment="Left"/><Button Style="{StaticResource AloButton}" Content="Вернуться в чат" Click="ChatClick" HorizontalAlignment="Left"/><Button Style="{StaticResource AloButton}" Content="Выйти из аккаунта (демо)" Click="SignOutClick" HorizontalAlignment="Left"/></StackPanel></ScrollViewer>
+<ScrollViewer x:Name="FriendsView" Visibility="Collapsed"><StackPanel x:Name="FriendsContent" Padding="24" Spacing="16"><TextBlock Text="Всегда на связи" FontSize="24" FontWeight="Bold" Foreground="{StaticResource AloText}"/><TextBlock Text="Ваш круг общения" Style="{StaticResource AloMutedText}"/><Button x:Name="AddFriendButton" Style="{StaticResource AloPrimaryButton}" Content="Добавить друга" Click="AddFriendClick"/><StackPanel x:Name="FriendsRows" Spacing="10"/><TextBlock Text="Входящие заявки" Style="{StaticResource AloSection}"/><StackPanel x:Name="IncomingRows" Spacing="8"/><TextBlock Text="Отправленные заявки" Style="{StaticResource AloSection}"/><StackPanel x:Name="OutgoingRows" Spacing="8"/></StackPanel></ScrollViewer>
+<ScrollViewer x:Name="DirectCallView" Visibility="Collapsed"><StackPanel Padding="24" Spacing="16"><Image Source="ms-appx:///Assets/logo.png" Width="76" Height="76" HorizontalAlignment="Center"/><TextBlock x:Name="DirectPeerName" Style="{StaticResource AloProfileName}" HorizontalAlignment="Center"/><TextBlock x:Name="DirectCallStatus" Foreground="{StaticResource AloAccent}" HorizontalAlignment="Center" TextWrapping="Wrap"/><StackPanel x:Name="DirectCallActions" Spacing="10" HorizontalAlignment="Center"/><TextBlock x:Name="DemoCallNote" Text="Локальная имитация звонка. Микрофон и сеть не используются." Style="{StaticResource AloMutedText}" HorizontalAlignment="Center"/></StackPanel></ScrollViewer>
+<ScrollViewer x:Name="SearchView" Visibility="Collapsed"><StackPanel Padding="24" Spacing="12"><TextBlock Text="Поиск сообщений" FontSize="24" FontWeight="Bold" Foreground="{StaticResource AloText}"/><TextBox x:Name="SearchInput" Header="Сообщение, автор или имя файла" MaxLength="120" KeyDown="SearchKeyDown"/><Button Style="{StaticResource AloPrimaryButton}" Content="Найти" Click="SearchSubmitClick"/><StackPanel x:Name="SearchRows" Spacing="8"/></StackPanel></ScrollViewer>
+</Grid>
+<StackPanel Grid.Row="2" x:Name="OnlineFeedbackHost"><ProgressBar x:Name="CommandProgress" IsIndeterminate="True" Visibility="Collapsed" Height="3"/><InfoBar x:Name="Feedback" IsOpen="False" IsClosable="True" Severity="Informational"/><Border x:Name="CallControls" Visibility="Collapsed" Background="{StaticResource AloSidebar}" Padding="12"><StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8"><Button x:Name="VoiceFooterMic" Style="{StaticResource AloButton}" Click="MicClick" AutomationProperties.Name="Микрофон"><Image x:Name="MicIcon" Width="22"/></Button><Button x:Name="VoiceFooterSound" Style="{StaticResource AloButton}" Click="SoundClick" AutomationProperties.Name="Звук"><Image x:Name="SoundIcon" Width="22"/></Button><Button x:Name="VoiceFooterShare" Style="{StaticResource AloButton}" Content="Показ экрана" Click="ShareClick"/><Button x:Name="VoiceFooterLeave" Style="{StaticResource AloButton}" Content="Выйти" Click="LeaveClick" Foreground="{StaticResource AloRed}"/></StackPanel></Border></StackPanel></Grid>
+<ScrollViewer Grid.Column="3" x:Name="MemberPanel" Background="{StaticResource AloSidebar}" Padding="12,16"><StackPanel x:Name="MemberRows" Spacing="6"><TextBlock Text="В СЕТИ · 3" Style="{StaticResource AloSection}"/><local:ParticipantRow x:Name="MemberArtem"/><local:ParticipantRow x:Name="MemberGriwka"/><local:ParticipantRow x:Name="MemberMira"/><TextBlock Text="НЕ В СЕТИ · 2" Style="{StaticResource AloSection}"/><TextBlock Text="Alex" Margin="12,8" Foreground="{StaticResource AloMuted}"/><TextBlock Text="Nika" Margin="12,8" Foreground="{StaticResource AloMuted}"/></StackPanel></ScrollViewer>
+<Border x:Name="OnlineStreamDock" Grid.Column="2" Visibility="Collapsed" Background="{StaticResource AloSidebar}"
+ BorderBrush="{StaticResource AloLine}" BorderThickness="1" CornerRadius="12" Padding="10">
+ <Grid RowSpacing="8">
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <Grid ColumnSpacing="5">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+   <TextBlock x:Name="OnlineViewerTitle" VerticalAlignment="Center" Style="{StaticResource AloName}" TextTrimming="CharacterEllipsis"/>
+   <Button Grid.Column="1" x:Name="OnlineToggleDock" Style="{StaticResource AloIconButton}" Click="ToggleOnlineDockClick"
+     AutomationProperties.Name="Развернуть плеер"><Image Width="19" Source="ms-appx:///Assets/Icons/02-voice-stream/picture-in-picture.png"/></Button>
+   <Button Grid.Column="2" Style="{StaticResource AloIconButton}" Click="FullscreenOnlineClick" AutomationProperties.Name="Полный экран">
+    <Image Width="19" Source="ms-appx:///Assets/Icons/02-voice-stream/expand.png"/>
+   </Button>
+   <Button Grid.Column="3" Style="{StaticResource AloIconButton}" Click="CloseOnlineWatchClick" AutomationProperties.Name="Закрыть просмотр">
+    <Image Width="19" Source="ms-appx:///Assets/Icons/02-voice-stream/hangup.png"/>
+   </Button>
+  </Grid>
+  <Grid Grid.Row="1" Background="{StaticResource AloBackground}" CornerRadius="8">
+   <Image x:Name="OnlineStreamImage" Stretch="Uniform"/>
+   <TextBlock x:Name="OnlineViewerState" VerticalAlignment="Center" HorizontalAlignment="Center" TextWrapping="Wrap" Style="{StaticResource AloMutedText}"/>
+  </Grid>
+  <StackPanel Grid.Row="2" Spacing="4">
+   <TextBlock x:Name="OnlineViewerStats" Style="{StaticResource AloMutedText}"/>
+   <Grid ColumnSpacing="6">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <Slider Style="{StaticResource AloSlider}" x:Name="OnlineViewerLevel" Minimum="0" Maximum="100" Value="100" StepFrequency="1"
+            Header="Громкость трансляции, %" AutomationProperties.Name="Громкость трансляции, %"/>
+    <Button Grid.Column="1" x:Name="OnlineApplyViewerLevel" Style="{StaticResource AloButton}" VerticalAlignment="Bottom"
+            Click="ApplyOnlineViewerLevelClick" Content="Применить"/>
+   </Grid>
+  </StackPanel>
+ </Grid>
+</Border>
+</Grid>
+<Grid Grid.RowSpan="2" x:Name="FullViewer" Visibility="Collapsed" Background="{StaticResource AloRail}" Padding="20" RowSpacing="14">
+<Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+<Grid ColumnSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="artem · трансляция" FontSize="20" FontWeight="Bold" Foreground="{StaticResource AloText}"/><TextBlock Text="Демонстрационный кадр · голосовой канал остаётся подключён" Style="{StaticResource AloMutedText}"/></StackPanel><Button Grid.Column="1" Style="{StaticResource AloButton}" Content="Выйти из полноэкранного режима" Click="ExitFullClick"/></Grid>
+<Image Grid.Row="1" Source="ms-appx:///Assets/Sources/source-1.png" Stretch="Uniform"/>
+<StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="12"><Button Style="{StaticResource AloButton}" Content="Закрыть просмотр" Click="WatchClick"/><Button Style="{StaticResource AloButton}" Content="Вызов остаётся активным" IsEnabled="False"/></StackPanel>
+</Grid><Grid Grid.Row="1" x:Name="AuthView" Background="{StaticResource AloBackground}"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel MaxWidth="430" HorizontalAlignment="Center" Margin="24,56" Spacing="16"><Image Source="ms-appx:///Assets/logo.png" Width="84" Height="84"/><TextBlock Text="Будь на связи." FontSize="30" FontWeight="Bold" HorizontalAlignment="Center" Foreground="{StaticResource AloText}"/><TextBlock x:Name="AuthCaption" Text="Вход в Alo · демонстрационные данные" TextAlignment="Center" Style="{StaticResource AloMutedText}"/><Border Background="{StaticResource AloPanel}" Padding="24" CornerRadius="16"><StackPanel Spacing="12"><TextBox x:Name="AuthNickname" Header="Ник (для регистрации)" MaxLength="32" Visibility="Collapsed"/><TextBox x:Name="AuthName" Header="Ник или логин" Text="Griwka" MaxLength="32"/><PasswordBox x:Name="AuthPassword" Header="Пароль (только для демо входа)"/><InfoBar x:Name="AuthError" Severity="Error" IsOpen="False"/><ProgressBar x:Name="AuthProgress" Visibility="Collapsed" IsIndeterminate="True"/><Button x:Name="NicknameButton" Style="{StaticResource AloPrimaryButton}" Content="Войти по нику" HorizontalAlignment="Stretch" Click="NicknameClick"/><Button x:Name="PasswordButton" Style="{StaticResource AloButton}" Content="Войти в существующий аккаунт" HorizontalAlignment="Stretch" Click="PasswordClick"/><Button x:Name="AuthRetry" Content="Повторить проверку" Visibility="Collapsed" Style="{StaticResource AloButton}" Click="RetryAuthorizationClick"/><TextBlock x:Name="AuthHint" Text="Приглашение не требуется. Пароль не проверяется сервером и не сохраняется. Не вводите реальный пароль." Style="{StaticResource AloMutedText}"/></StackPanel></Border></StackPanel></ScrollViewer></Grid>
+<ScrollViewer Grid.Row="1" x:Name="OnlineAccountView" Visibility="Collapsed" Background="{StaticResource AloBackground}" VerticalScrollBarVisibility="Auto">
+  <StackPanel MaxWidth="540" HorizontalAlignment="Center" Margin="24,28" Spacing="12">
+    <Grid x:Name="OnlineProfileCard" Height="132" Background="{StaticResource AloPanel}" CornerRadius="16">
+      <Image x:Name="OnlineProfileBanner" Stretch="UniformToFill"/>
+      <Grid Width="84" Height="84" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,12">
+        <Border Background="{StaticResource AloSidebar}" CornerRadius="22"/>
+        <TextBlock x:Name="OnlineInitial" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="26" Foreground="{StaticResource AloAccent}"/>
+        <Image x:Name="OnlineProfileAvatar" Width="70" Height="70"/>
+        <Image x:Name="OnlineProfileFrame" Width="84" Height="84"/>
+      </Grid>
+      <Image x:Name="OnlineProfileEffect" Width="280" Height="132" Stretch="Uniform" IsHitTestVisible="False"/>
+    </Grid>
+    <TextBlock x:Name="OnlineName" FontSize="30" FontWeight="Bold" HorizontalAlignment="Center" Foreground="{StaticResource AloText}" TextWrapping="Wrap"/>
+    <TextBlock x:Name="OnlineProfileState" Style="{StaticResource AloMutedText}" HorizontalAlignment="Center"/>
+    <TextBlock x:Name="OnlineProfileBio" Foreground="{StaticResource AloText}" TextWrapping="Wrap" HorizontalAlignment="Center"/>
+    <TextBlock x:Name="OnlineStatus" Style="{StaticResource AloMutedText}" HorizontalAlignment="Center"/>
+    <Border Background="{StaticResource AloPanel}" Padding="24" CornerRadius="16">
+      <StackPanel Spacing="12">
+        <TextBlock x:Name="OnlineBound" Style="{StaticResource AloMutedText}"/>
+        <InfoBar x:Name="OnlineNotice" IsOpen="False" Severity="Informational"/>
+        <Grid ColumnSpacing="10" RowSpacing="8">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+          <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+          <Button x:Name="OnlineEditProfile" Content="Редактировать профиль" Style="{StaticResource AloPrimaryButton}" Click="EditOnlineProfileClick"/>
+          <Button x:Name="OnlineBack" Grid.Column="1" Content="К сообществам" Visibility="Collapsed" Style="{StaticResource AloButton}" Click="BackToSocialClick"/>
+          <Button x:Name="OnlineBind" Grid.Row="1" Content="Настроить вход по паролю" Style="{StaticResource AloButton}" Click="BindAuthorizationClick"/>
+          <Button x:Name="OnlineRetry" Grid.Row="1" Grid.Column="1" Content="Проверить сеанс" Style="{StaticResource AloButton}" Click="RetryAuthorizationClick"/>
+          <Button x:Name="OnlineLogout" Grid.Row="2" Content="Выйти из сеанса" Style="{StaticResource AloButton}" Click="LogoutAuthorizationClick"/>
+        </Grid>
+        <TextBlock Text="Сообщества" Style="{StaticResource AloName}"/>
+        <TextBlock x:Name="OnlineEmpty" Text="У вас пока нет сообществ" Style="{StaticResource AloMutedText}"/>
+        <ItemsControl x:Name="OnlineCommunities"/>
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</ScrollViewer>
+</Grid></Window>

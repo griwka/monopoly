@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "id": "paper",
+  "name": "Paper",
+  "description": "Нейтральная светлая тема",
+  "mode": "light",
+  "colors": {
+    "bg": "#F5F6F8",
+    "rail": "#E4E7ED",
+    "side": "#EDEFF3",
+    "panel": "#FFFFFF",
+    "text": "#222B38",
+    "muted": "#586579",
+    "accent": "#355DB2",
+    "green": "#176B49",
+    "red": "#B32843",
+    "purple": "#6545AB"
+  },
+  "radius": 12,
+  "spacing": 12,
+  "fontSize": 14,
+  "sidebarWidth": 220,
+  "opacity": 100,
+  "wallpaper": "none",
+  "wallpaperStrength": 18,
+  "motion": true
+}

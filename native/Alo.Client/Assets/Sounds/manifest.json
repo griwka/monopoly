@@ -1,0 +1,289 @@
+{
+  "name": "Alo Soft Hybrid Final",
+  "version": "hybrid-final",
+  "sample_rate": 48000,
+  "channels": 1,
+  "wav_format": "PCM signed 16-bit",
+  "sounds": [
+    {
+      "id": "startup",
+      "name": "Запуск Alo",
+      "category": "Система",
+      "description": "Alo Soft Hybrid Final — Запуск Alo",
+      "duration": 0.88,
+      "loop": false,
+      "wav": "wav/startup.wav",
+      "sha256": "b79946eaf64d49f2adb557884429a213cc76bf0def830d833309f24bdcfdd4f6"
+    },
+    {
+      "id": "message-in",
+      "name": "Новое сообщение",
+      "category": "Сообщения",
+      "description": "Alo Soft Hybrid Final — Новое сообщение",
+      "duration": 0.34,
+      "loop": false,
+      "wav": "wav/message-in.wav",
+      "sha256": "c99fb74d41458f8fb48e2161c760d8241a4f1837f8d2a911243cfee8b19e70de"
+    },
+    {
+      "id": "message-out",
+      "name": "Сообщение отправлено",
+      "category": "Сообщения",
+      "description": "Alo Soft Hybrid Final — Сообщение отправлено",
+      "duration": 0.18,
+      "loop": false,
+      "wav": "wav/message-out.wav",
+      "sha256": "ec1df1b703b92c73eb93e0c7b1f1a7f2c53fa50428e082b1b76b97547a68a30e"
+    },
+    {
+      "id": "mention",
+      "name": "Упоминание",
+      "category": "Сообщения",
+      "description": "Alo Soft Hybrid Final — Упоминание",
+      "duration": 0.49,
+      "loop": false,
+      "wav": "wav/mention.wav",
+      "sha256": "4b76f621af26a0e35093a2e6524f2e1f99ed344e913d7dc146dd1a886b7894c1"
+    },
+    {
+      "id": "dm",
+      "name": "Личное сообщение",
+      "category": "Сообщения",
+      "description": "Alo Soft Hybrid Final — Личное сообщение",
+      "duration": 0.49,
+      "loop": false,
+      "wav": "wav/dm.wav",
+      "sha256": "5c29f5069fb5bc1c5aeef25629493d5da87601756dffe6898fd0962634e106eb"
+    },
+    {
+      "id": "reaction",
+      "name": "Реакция",
+      "category": "Сообщения",
+      "description": "Alo Soft Hybrid Final — Реакция",
+      "duration": 0.23,
+      "loop": false,
+      "wav": "wav/reaction.wav",
+      "sha256": "b735ed152a0e2a30b6705d4e80e53870efdbe65a69d12ef683e340232942c5b9"
+    },
+    {
+      "id": "friend-request",
+      "name": "Запрос в друзья",
+      "category": "Сообщения",
+      "description": "Alo Soft Hybrid Final — Запрос в друзья",
+      "duration": 0.64,
+      "loop": false,
+      "wav": "wav/friend-request.wav",
+      "sha256": "bea911813ddca8f42b5ea9489f75bbb94caf33b779d7f9278ec02c97bc5009a1"
+    },
+    {
+      "id": "incoming-call",
+      "name": "Входящий звонок",
+      "category": "Звонки",
+      "description": "Alo Soft Hybrid Final — Входящий звонок",
+      "duration": 3.35,
+      "loop": false,
+      "wav": "wav/incoming-call.wav",
+      "sha256": "f15041eb6b90a4ff46a350a8015d980f47fb065673429326bfa88b6d385e327d"
+    },
+    {
+      "id": "outgoing-call",
+      "name": "Исходящий звонок",
+      "category": "Звонки",
+      "description": "Alo Soft Hybrid Final — Исходящий звонок",
+      "duration": 2.5,
+      "loop": false,
+      "wav": "wav/outgoing-call.wav",
+      "sha256": "40b6edf65e113bb0f627818e7f62f06db4e2124055ea6bb120bb60548595e515"
+    },
+    {
+      "id": "call-connected",
+      "name": "Звонок принят",
+      "category": "Звонки",
+      "description": "Alo Soft Hybrid Final — Звонок принят",
+      "duration": 0.53,
+      "loop": false,
+      "wav": "wav/call-connected.wav",
+      "sha256": "2d9f0bd4f32d3edd9036de6dea91ce8a145f41bb0ee654ccb99921068dc929b3"
+    },
+    {
+      "id": "call-ended",
+      "name": "Звонок завершён",
+      "category": "Звонки",
+      "description": "Alo Soft Hybrid Final — Звонок завершён",
+      "duration": 0.47,
+      "loop": false,
+      "wav": "wav/call-ended.wav",
+      "sha256": "91a4a0af4118e0f4c0006dc663bb452f03bda2ae0b7b70141f4a1b7615cf7f14"
+    },
+    {
+      "id": "call-declined",
+      "name": "Звонок отклонён",
+      "category": "Звонки",
+      "description": "Alo Soft Hybrid Final — Звонок отклонён",
+      "duration": 0.45,
+      "loop": false,
+      "wav": "wav/call-declined.wav",
+      "sha256": "23473e2b4a360857730950609d451c10755bea69621218252609105934d6db91"
+    },
+    {
+      "id": "voice-join",
+      "name": "Вход в голосовой канал",
+      "category": "Голос",
+      "description": "Alo Soft Hybrid Final — Вход в голосовой канал",
+      "duration": 0.44,
+      "loop": false,
+      "wav": "wav/voice-join.wav",
+      "sha256": "92b8731840bb99c2451e74cdabeaf566148a62aa638d2be1697e2fda8956bab4"
+    },
+    {
+      "id": "voice-leave",
+      "name": "Выход из голосового канала",
+      "category": "Голос",
+      "description": "Alo Soft Hybrid Final — Выход из голосового канала",
+      "duration": 0.44,
+      "loop": false,
+      "wav": "wav/voice-leave.wav",
+      "sha256": "7b343f8d91bcbf5a86ccfe94ccb8e7012715d0716bbed06e304b263e45ba7ce6"
+    },
+    {
+      "id": "mic-on",
+      "name": "Микрофон включён",
+      "category": "Голос",
+      "description": "Alo Soft Hybrid Final — Микрофон включён",
+      "duration": 0.19,
+      "loop": false,
+      "wav": "wav/mic-on.wav",
+      "sha256": "2c60defbe296d123e638e27e1f43eb40aeefa7df5c1d73993a66fce099f974ae"
+    },
+    {
+      "id": "mic-off",
+      "name": "Микрофон выключен",
+      "category": "Голос",
+      "description": "Alo Soft Hybrid Final — Микрофон выключен",
+      "duration": 0.21,
+      "loop": false,
+      "wav": "wav/mic-off.wav",
+      "sha256": "d9b3e6f2c5ce1898ca971c2fbdb76594b610a18a5e5fd8ae51ae661c5273adcf"
+    },
+    {
+      "id": "deafen-on",
+      "name": "Звук выключен",
+      "category": "Голос",
+      "description": "Alo Soft Hybrid Final — Звук выключен",
+      "duration": 0.32,
+      "loop": false,
+      "wav": "wav/deafen-on.wav",
+      "sha256": "771a12642f4c09115529165a9c8f97a1509a06f82a20997d3fd14a40f0f5583a"
+    },
+    {
+      "id": "deafen-off",
+      "name": "Звук включён",
+      "category": "Голос",
+      "description": "Alo Soft Hybrid Final — Звук включён",
+      "duration": 0.32,
+      "loop": false,
+      "wav": "wav/deafen-off.wav",
+      "sha256": "f94269e0ee30c82b8a80f8464940c658a826a9300257eeb873a2f3595ecb4db7"
+    },
+    {
+      "id": "stream-start",
+      "name": "Начало стрима",
+      "category": "Трансляции",
+      "description": "Alo Soft Hybrid Final — Начало стрима",
+      "duration": 0.66,
+      "loop": false,
+      "wav": "wav/stream-start.wav",
+      "sha256": "71454b020e3adce18786fdb0e32b4e18f94380e5b9d7ba5011e4d4f4d5c177b0"
+    },
+    {
+      "id": "stream-stop",
+      "name": "Завершение стрима",
+      "category": "Трансляции",
+      "description": "Alo Soft Hybrid Final — Завершение стрима",
+      "duration": 0.52,
+      "loop": false,
+      "wav": "wav/stream-stop.wav",
+      "sha256": "24543e9c38fa71acad1917200c6af5bfe839c3cd49d6897140c11445db747859"
+    },
+    {
+      "id": "record-start",
+      "name": "Начало записи",
+      "category": "Голос",
+      "description": "Alo Soft Hybrid Final — Начало записи",
+      "duration": 0.28,
+      "loop": false,
+      "wav": "wav/record-start.wav",
+      "sha256": "664462760636fd8e71ce38cd992f68436f3152822e9e8d5482b0bed9753949d7"
+    },
+    {
+      "id": "record-stop",
+      "name": "Окончание записи",
+      "category": "Голос",
+      "description": "Alo Soft Hybrid Final — Окончание записи",
+      "duration": 0.3,
+      "loop": false,
+      "wav": "wav/record-stop.wav",
+      "sha256": "1d01fe687207240493b5a7fd51d0a3802c31648527ae6c950d810586d93c19a6"
+    },
+    {
+      "id": "file-complete",
+      "name": "Файл загружен",
+      "category": "Файлы",
+      "description": "Alo Soft Hybrid Final — Файл загружен",
+      "duration": 0.62,
+      "loop": false,
+      "wav": "wav/file-complete.wav",
+      "sha256": "8d9337a5965cd51f092678286a3d71ccbcece32181d0fe3e0f300d0e7d7ce6ed"
+    },
+    {
+      "id": "connection-lost",
+      "name": "Связь потеряна",
+      "category": "Система",
+      "description": "Alo Soft Hybrid Final — Связь потеряна",
+      "duration": 0.6,
+      "loop": false,
+      "wav": "wav/connection-lost.wav",
+      "sha256": "1dd6dddb780c3b25f4d95803e7d620eb3695a2756c743a817c64bfde449b769a"
+    },
+    {
+      "id": "reconnected",
+      "name": "Связь восстановлена",
+      "category": "Система",
+      "description": "Alo Soft Hybrid Final — Связь восстановлена",
+      "duration": 0.62,
+      "loop": false,
+      "wav": "wav/reconnected.wav",
+      "sha256": "969f267a2ba4e1b721d3c837381552f3d5819be3a920e7b8930056abc7e8dd26"
+    },
+    {
+      "id": "error",
+      "name": "Ошибка",
+      "category": "Система",
+      "description": "Alo Soft Hybrid Final — Ошибка",
+      "duration": 0.4,
+      "loop": false,
+      "wav": "wav/error.wav",
+      "sha256": "8ce320c36016f666fa7b91b9db8bd148a935e53114903a3aba9b29b1bef233e7"
+    },
+    {
+      "id": "ui-click",
+      "name": "Нажатие кнопки",
+      "category": "Система",
+      "description": "Alo Soft Hybrid Final — Нажатие кнопки",
+      "duration": 0.13,
+      "loop": false,
+      "wav": "wav/ui-click.wav",
+      "sha256": "d3c08e89546080e65cf3d0313442cc41120987ab8796d18ff64227566accf254"
+    },
+    {
+      "id": "success",
+      "name": "Действие выполнено",
+      "category": "Система",
+      "description": "Alo Soft Hybrid Final — Действие выполнено",
+      "duration": 0.43,
+      "loop": false,
+      "wav": "wav/success.wav",
+      "sha256": "aa6196711c43b3869593a0fce503e50dcc6b39e328f6d6c0ac179fb995cfda53"
+    }
+  ]
+}

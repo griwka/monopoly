@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "id": "glacier",
+  "name": "Glacier",
+  "description": "Ледяное стекло и бирюза",
+  "mode": "dark",
+  "colors": {
+    "bg": "#172932",
+    "rail": "#10212A",
+    "side": "#1A303B",
+    "panel": "#294653",
+    "text": "#E5FAFF",
+    "muted": "#B1CDD5",
+    "accent": "#8DE6E5",
+    "green": "#99E7BF",
+    "red": "#FFA3B2",
+    "purple": "#B5BBFF"
+  },
+  "radius": 12,
+  "spacing": 12,
+  "fontSize": 14,
+  "sidebarWidth": 220,
+  "opacity": 100,
+  "wallpaper": "none",
+  "wallpaperStrength": 18,
+  "motion": true
+}

@@ -1,0 +1,7 @@
+XML OK: Alo.Client/MainWindow.xaml
+XML OK: Alo.Client/App.xaml
+XML OK: Alo.Client/Controls/ParticipantRow.xaml
+XML OK: Alo.Client/Controls/SourcePicker.xaml
+XML OK: Alo.Client/Themes/AloResources.xaml
+Literal XAML asset paths and named handlers: present.
+No Windows compiler or runtime verification.

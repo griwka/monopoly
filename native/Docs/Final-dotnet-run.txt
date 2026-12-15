@@ -1,0 +1,6 @@
+Attempt to run core tests:
+bash: line 1: dotnet: command not found
+exit=127
+Attempt to run setup tests:
+bash: line 1: dotnet: command not found
+exit=127

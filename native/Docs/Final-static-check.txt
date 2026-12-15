@@ -1,0 +1,44 @@
+PASS XML MainWindow.xaml
+PASS XML App.xaml
+PASS XML ParticipantRow.xaml
+PASS XML SettingsDialog.xaml
+PASS XML SourcePicker.xaml
+PASS XML AloResources.xaml
+PASS XAML unique names MainWindow.xaml — 95
+PASS XAML unique names App.xaml
+PASS XAML unique names ParticipantRow.xaml — 10
+PASS XAML unique names SettingsDialog.xaml — 37
+PASS XAML unique names SourcePicker.xaml — 11
+PASS XAML unique names AloResources.xaml
+PASS XAML event names resolve in C# — 72
+PASS XAML StaticResource keys exist — 51
+PASS XAML packaged asset paths exist — all literal paths
+PASS EmojiIds set matches packaged PNGs — 24
+PASS StickerIds set matches packaged PNGs — 12
+PASS AvatarIds set matches packaged PNGs — 15
+PASS FrameIds set matches packaged PNGs — 10
+PASS banner IDs — 30
+PASS original Master Kit ZIP CRC — 739
+PASS Master Kit includes Visual
+PASS Master Kit includes Motion
+PASS Master Kit includes UI
+PASS Master Kit includes Sound
+PASS Master Kit includes Interaction
+PASS Master Kit includes Profile
+PASS Master Kit includes Theme
+PASS Master Kit includes Stream
+PASS Master Kit includes Desktop
+PASS profile PNGs byte-identical to original kit — 55
+PASS all referenced command names declared
+PASS Stage 3 UI command connections
+PASS regression cases present — 85
+PASS project XML Alo.Client.csproj
+PASS project XML Alo.Core.Tests.csproj
+PASS test project links actual Participant.cs
+PASS test project links actual SocialState.cs
+PASS test project links actual Commands.cs
+PASS native project dependency WinUI
+PASS no WebView/Electron references in native sources
+PASS PNG decoder verification — 224
+RESULT 42/42 structural checks passed
+NOT EXECUTED: C# build, C# behavioral test runner, WinUI launch/UI interaction, Windows DPI, EXE installer.

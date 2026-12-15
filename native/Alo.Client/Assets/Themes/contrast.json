@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "id": "contrast",
+  "name": "High Contrast",
+  "description": "Высокий контраст, ясные границы",
+  "mode": "dark",
+  "colors": {
+    "bg": "#101010",
+    "rail": "#050505",
+    "side": "#191919",
+    "panel": "#252525",
+    "text": "#FFFFFF",
+    "muted": "#DDDDDD",
+    "accent": "#FFD082",
+    "green": "#9BFFC6",
+    "red": "#FFA3AD",
+    "purple": "#D4BFFF"
+  },
+  "radius": 5,
+  "spacing": 12,
+  "fontSize": 16,
+  "sidebarWidth": 220,
+  "opacity": 100,
+  "wallpaper": "none",
+  "wallpaperStrength": 0,
+  "motion": true
+}

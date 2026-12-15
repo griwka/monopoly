@@ -1,0 +1,28 @@
+PASS XML Alo.Setup.csproj
+PASS XML Alo.Setup.Core.csproj
+PASS XML Alo.Setup.Tests.csproj
+PASS XML app.manifest
+PASS five solution projects resolve
+PASS each project has x64 build mappings
+PASS native setup and original WinUI client
+PASS setup and tests reference same installer core
+PASS embedded resource names match runtime
+PASS build publishes client before packaging before setup
+PASS build embeds hash and same publication
+PASS test script invokes both actual runners
+PASS client version pin preserved
+PASS current-user installation manifest
+PASS five wizard states wired
+PASS hash before destination creation
+PASS staging and nonoverwriting file creation
+PASS shortcut names and both Windows locations
+PASS rollback logic for already committed links
+PASS functional test case source count
+PASS original Desktop Kit bytes app.ico
+PASS original Desktop Kit bytes app-256.png
+PASS ICO sizes 16–256
+PASS no web rendering in installer
+PASS final handoff and acceptance present
+PASS 20% retained
+RESULT 26/26 structural checks passed
+NOT EXECUTED: C# tests, compilation, actual installation, shortcuts, launch, DPI.

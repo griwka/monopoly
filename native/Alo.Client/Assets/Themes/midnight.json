@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "id": "midnight",
+  "name": "Midnight",
+  "description": "Холодное ночное небо",
+  "mode": "dark",
+  "colors": {
+    "bg": "#141928",
+    "rail": "#0C1120",
+    "side": "#1A2234",
+    "panel": "#26334C",
+    "text": "#EBF2FF",
+    "muted": "#AEBED9",
+    "accent": "#93B7FA",
+    "green": "#76D9B6",
+    "red": "#FF929F",
+    "purple": "#BCB3FF"
+  },
+  "radius": 12,
+  "spacing": 12,
+  "fontSize": 14,
+  "sidebarWidth": 220,
+  "opacity": 100,
+  "wallpaper": "none",
+  "wallpaperStrength": 18,
+  "motion": true
+}

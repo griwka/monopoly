@@ -104,8 +104,15 @@ def call_control(db,action,data,uid):
     return dict(key=key,name=db.execute("SELECT name FROM users WHERE id=?",(peer,)).fetchone()[0],incoming=uid==ring["pair"][1],accepted=ring["accepted"])
 
 def dispatch(db, action, data, token):
-    if action == "register":
+    if action in ("register", "register_account"):
         name = field(data,"name",40)
+        credentials = None
+        if action == "register_account":
+            login = field(data,"login",64).casefold()
+            password = field(data,"password",256)
+            check(len(password)>=12,"Пароль должен содержать минимум 12 символов")
+            check(not db.execute("SELECT 1 FROM accounts WHERE login=?",(login,)).fetchone(),"Логин занят")
+            credentials = login, password
         if data.get("invite"):
             invite = field(data,"invite",128)
             legacy = os.getenv("SQUAD_ACCESS","")
@@ -119,7 +126,12 @@ def dispatch(db, action, data, token):
               "Много новых регистраций. Попробуй через минуту.")
         db.execute("INSERT INTO recent_registrations VALUES(?)", (now,))
         key = secrets.token_urlsafe(32)
-        db.execute("INSERT INTO users(name,token) VALUES(?,?)",(name,key))
+        created = db.execute("INSERT INTO users(name,token) VALUES(?,?)",(name,key))
+        if credentials:
+            login, password = credentials
+            salt = secrets.token_bytes(16)
+            db.execute("INSERT INTO accounts VALUES(?,?,?,?)",(created.lastrowid,login,salt,
+                hashlib.scrypt(password.encode(),salt=salt,n=16384,r=8,p=1)))
         return {"token":key}
     if action=="login":
         login=field(data,"login",64).casefold();password=field(data,"password",256)

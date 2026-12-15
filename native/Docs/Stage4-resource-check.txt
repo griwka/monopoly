@@ -1,0 +1,21 @@
+PASS 28 distinct sound IDs match manifest
+PASS 20% first-launch default
+PASS all 28 WAV files available
+PASS WAV headers and complete PCM payloads — 28 PCM mono 48kHz
+PASS 12 themes match declared IDs
+PASS theme color schema — 12
+PASS WAVs byte-identical to Sound Kit
+PASS theme JSON byte-identical to Theme Kit
+PASS native settings dialog and navigation
+PASS sound preview built from actual manifest
+PASS sound volume applied as fraction and honors enable flag
+PASS storage uses temporary file and atomic replacement
+PASS settings command wired
+PASS source preferences read by native picker
+PASS peer volume and profile persistence wired
+PASS native motion checks local and OS preferences
+PASS native sliders use full available width
+PASS microphone denied and retry controls exist
+PASS test project links actual persistence code
+PASS 24 new functional scenarios present
+RESULT 20/20 structural/resource checks passed; no WinUI runtime or C# execution.

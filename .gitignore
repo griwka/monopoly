@@ -5,3 +5,7 @@ Radio-private.url
 /dist/Radio/
 /dist/Pereklik/
 /dist/Alo/
+
+/native/**/bin/
+/native/**/obj/
+/native/artifacts/

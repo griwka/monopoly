@@ -1,0 +1,34 @@
+﻿Элемент кита;Где виден;Что делает;Файл реализации;Статус
+Visual / logo, rail, channel, profile, search, friends, invite, attachment, send;Главное окно;Навигация, профиль, поиск, ввод и отправка;"Alo.Client/MainWindow.xaml(.cs); Assets/Icons/01-interface";работает в демо
+Visual / mic, mic-off, deafen, headphones, speaking, screen-share, hangup;Голосовая строка, нижняя панель, карточка;Переключения и общие флаги;"Controls/ParticipantRow.xaml(.cs); Models/Participant.cs; MainWindow.xaml(.cs)";работает в демо
+Visual / прочие интерфейсные иконки, badges, file types, settings, status;Чаты, настройки, файлы, права;Оформление функций, часть поведения ещё не перенесена;"Assets/Icons; исходный ZIP";подготовлен ресурс
+Visual / emoji, stickers, empty states;Чат, выбор эмоций, пустые экраны;"24 эмодзи и 12 стикеров выбираются в чате; пустые экраны — текстовые состояния";"MainWindow.Stage3.cs; Assets/Emoji; Assets/Stickers";работает в демо
+Motion / logo.svg;Панель Alo;Статический знак;"Assets/logo.png; MainWindow.xaml";работает в демо
+Motion / loading, connecting, connected, incoming-call, voice-active, muted, typing, new-message, file-transfer, reconnecting, network-error, idle;Загрузка, связь, чат, голос;Нативные storyboard ещё не перенесены;Исходный ZIP / 02-Motion-Kit;подготовлен ресурс
+UI / main, member, message, profile, channel;Главное окно, карточки и профиль;Отображение локальных данных и навигация;"MainWindow.xaml(.cs); Controls/ParticipantRow.xaml(.cs)";работает в демо
+UI / auth, communities, friends, DM, profile editing, search, files;Вход, навигация, чат, друзья, вызов, профиль;Локальные сценарии с результатами, ID, ошибками;"MainWindow.xaml; MainWindow.Stage3.cs; Models/SocialState.cs";работает в демо
+Sound / 28 WAV + 28 OGG;Настройки и события;"28 выключателей и прослушивание, начальная громкость 20%, локальное сохранение; часть событий требует интеграции";"Controls/SettingsDialog.xaml(.cs); Services/SoundService.cs; Models/SettingsState.cs; Assets/Sounds; MainWindow.Stage4.cs";"работает в демо (исходники; Windows не проверена)"
+Interaction / 28 микроанимаций;Все экраны;Перенос CSS/JS на нативные переходы;"Themes/AloResources.xaml (тайминги); исходный ZIP / 05-Interaction-Kit";требуется реализация
+Profile / avatars, banners;Главное окно и профиль;Выбор 15 аватаров, 30 баннеров и 10 рамок с превью;"MainWindow.Stage3.cs; Assets/Avatars; Assets/Banners; Assets/Frames";работает в демо
+Profile / animated frames, badges, entrance effects, server backgrounds;Профили, сообщества;Анимированные рамки, выдача достижений и эффекты входа;Исходный ZIP / 06-Profile-Kit;требуется реализация
+Theme / Alo Original;Все текущие экраны;Общая палитра и типографика;Themes/AloResources.xaml;работает в демо
+Theme / прочие 11 тем;Настройки оформления;Выбор, локальное превью, применение цветов и сохранение;"Controls/SettingsDialog.xaml(.cs); Services/ThemeService.cs; Assets/Themes";"работает в демо (исходники; Windows не проверена)"
+Stream / setup, capture cards, local preview, viewer;Игровая и диалог;"2 монитора, 2 окна, камера, 1440p60 21/32, запуск/смена/отмена/остановка; структурированные ошибки";"Controls/SourcePicker.xaml(.cs); MainWindow.xaml(.cs); Assets/Sources";работает в демо
+Stream / camera, viewer, recording, full screen;Голосовая комната;Демо-камера, отдельная громкость, 2 условных зрителя, состояние записи, полноэкранный presenter, завершение удалённого потока;"Controls/SourcePicker.xaml(.cs); MainWindow.xaml(.cs); Services/Commands.cs";работает в демо
+Stream / layouts, real network stats, mini player, capture and recording;Трансляции;Раскладки, фактическое видео и сеть, запись файла, нативный мини-плеер;Исходный ZIP / 08-Stream-Kit;требуется реализация
+Desktop / app.ico, titlebar;Окно и EXE;Фирменная иконка и нативное управление окном;"Assets/Windows/app.ico; MainWindow.xaml(.cs); csproj";работает в демо
+Desktop / tray icons, splash, notifications, Alo Mini, updater, setup;Системные компоненты;Будущий мастер, уведомления и системная интеграция;"Assets/Windows; исходный ZIP / 09-Desktop-Kit";подготовлен ресурс
+Desktop / установка, ярлыки Alo;Мастер установки;Выбор папки, распаковка опубликованного клиента, прогресс/отмена/ошибка, ярлыки и запуск;"Alo.Setup/SetupForm.cs; Alo.Setup/ShortcutWriter.cs; Alo.Setup.Core/PayloadInstaller.cs; build.ps1";"исходники подготовлены; требуется Windows-проверка"
+UI / auth: login & guest;Первый запуск;"Вход по нику или демо-паролю; валидация";"MainWindow.xaml; MainWindow.Stage3.cs; Models/SocialState.cs";работает в демо
+UI / channels + communities + roles;Боковая панель, диалоги;Создание и вступление, копирование кода, переименование, проверка роли;"MainWindow.Stage3.cs; Models/SocialState.cs";работает в демо
+Visual / file icons + UI attachment;Сообщение, прогресс;"PDF/PNG фикстуры, условное скачивание, ошибка; реальные файлы не передаются";"MainWindow.Stage3.cs; Assets/Icons/04-file-types";работает в демо
+Visual / typing + Interaction message;ЛС;Условный индикатор печати, статическая цитата, реакция, удаление;"MainWindow.Stage3.cs; Models/SocialState.cs";работает в демо
+UI / incoming/outgoing call;ЛС и друзья;Демо-входящий, исходящий, ответ/отказ, mute/deafen, завершение;"MainWindow.Stage3.cs; Models/SocialState.cs";работает в демо
+Visual / empty illustrations;Пустые чаты, заявки, результаты;"Текстовые пустые состояния есть; иллюстрации сохранены";References/Alo-Master-Kit.zip;подготовлен ресурс
+Motion / incoming-call, loading, typing, file-transfer;Вызов, вход, чат и передача;"Есть нативные индикаторы и текст; фирменная покадровая анимация не перенесена";"References/Alo-Master-Kit.zip; MainWindow.xaml";подготовлен ресурс
+UI / local preferences;Настройки, профиль, участники;"Локальный JSON параметров, сохранение оформления профиля и уровней собеседников; устройства имитируются";"Models/SettingsState.cs; MainWindow.Stage4.cs; Controls/SettingsDialog.xaml(.cs)";"работает в демо (исходники; Windows не проверена)"
+Theme / custom builder, import/export, wallpaper;Настройки;Конструктор темы, импорт/экспорт, геометрия, обои;References/Alo-Master-Kit.zip;требуется реализация
+Interaction / message appearance;Чат;Fade 240 мс с учётом отключения анимаций;"MainWindow.Stage4.cs; MainWindow.Stage3.cs";"работает в демо (исходники; Windows не проверена)"
+Sound / actual devices and incoming events;Голос и события;Реальная маршрутизация, RNNoise, входящие сетевые события;"IAloCommands; Docs/Stage4-commands.md";требуется реализация
+Stream / preferences;Настройки и выбор источника;Предвыбор качества, передачи звука, 1440p60 21/32;"Controls/SettingsDialog.xaml(.cs); Controls/SourcePicker.xaml.cs";"работает в демо (исходники; Windows не проверена)"
+Desktop / автоматическое обновление и удаление;Windows;"Подпись, деинсталлятор и автоматические обновления; установка новой версии отдельно предусмотрена";Docs/Stage5.md;требуется реализация

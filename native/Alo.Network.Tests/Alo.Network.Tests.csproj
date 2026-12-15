@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0-windows</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><PlatformTarget>x64</PlatformTarget></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Alo.Client/Services/AloApi.cs;../Alo.Client/Services/VoiceRoom.cs;../Alo.Client/Services/MonitorCapture.cs;../Alo.Client/Services/GameAudio.cs;../Alo.Client/Services/MicFilter.cs"/>
+    <Compile Include="../Alo.Client/Models/AppSnapshot.cs;../Alo.Client/Models/PollScope.cs;../Alo.Client/Models/PollResult.cs;../Alo.Client/Models/SettingsState.cs;../Alo.Client/Models/SocialState.cs;../Alo.Client/Models/Participant.cs" />
+    <Compile Include="../Alo.Client/Services/Commands.cs;../Alo.Client/Services/BackendContracts.cs;../Alo.Client/Services/ApiProjection.cs;../Alo.Client/Services/OnlineBackend.cs;../Alo.Client/Services/SessionGate.cs;../Alo.Client/Services/SessionCoordinator.cs" />
+    <PackageReference Include="YellowDogMan.RRNoise.NET" Version="0.1.9"/><PackageReference Include="NAudio" Version="2.2.1"/><PackageReference Include="SIPSorcery" Version="10.0.17"/><PackageReference Include="SIPSorceryMedia.Encoders" Version="10.0.4"/>
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../Alo.Client/Services/SessionCoordinator.Authorization.cs;../Alo.Client/Services/AuthPolicy.cs;../Alo.Client/Services/CredentialStore.cs;../Alo.Client/Services/LaunchPolicy.cs;../Alo.Client/Services/AuthorizationSession.cs" />
+  </ItemGroup>
+  <ItemGroup><Compile Include="../Alo.Client/Models/SocialModels.cs;../Alo.Client/Services/OnlineBackend.Social.cs;../Alo.Client/Services/ApiProjection.Additions.cs;../Alo.Client/Services/SocialSoundCursor.cs;../Alo.Client/Services/UiGuard.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../Alo.Client/Services/Files/*.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../Alo.Client/Services/OnlineBackend.Voice.cs;../Alo.Client/Services/VoiceContracts.cs;../Alo.Client/Services/SessionCoordinator.Voice.cs" /></ItemGroup>
+  <ItemGroup>
+    <Compile Include="../Alo.Client/Services/VoiceRoom.Streaming.cs;../Alo.Client/Services/Streaming/*.cs"
+      Exclude="../Alo.Client/Services/Streaming/CaptureCatalog.cs;../Alo.Client/Services/Streaming/CameraFrameSource.cs;../Alo.Client/Services/Streaming/WgcFrameSource.cs" />
+  </ItemGroup>
+  <ItemGroup><Compile Include="../Alo.Client/Services/SessionCoordinator.Streaming.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../Alo.Client/Models/ProfileContracts.cs;../Alo.Client/Services/SettingsDraftMerge.cs;../Alo.Client/Services/SessionCoordinator.Preferences.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../Alo.Client/Services/AudioSettingsDevices.cs" /></ItemGroup>
+  <ItemGroup><PackageReference Include="Vortice.MediaFoundation" Version="3.8.3" /><PackageReference Include="Vortice.Direct3D11" Version="3.8.3" /></ItemGroup>
+</Project>
+
+
+
+

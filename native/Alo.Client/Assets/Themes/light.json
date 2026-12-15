@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "id": "light",
+  "name": "Alo Light",
+  "description": "Тёплый светлый интерфейс",
+  "mode": "light",
+  "colors": {
+    "bg": "#F7F1EB",
+    "rail": "#E8DED5",
+    "side": "#F0E7DF",
+    "panel": "#FFFFFF",
+    "text": "#302528",
+    "muted": "#69585F",
+    "accent": "#A44B22",
+    "green": "#18684E",
+    "red": "#B02A45",
+    "purple": "#6944A6"
+  },
+  "radius": 12,
+  "spacing": 12,
+  "fontSize": 14,
+  "sidebarWidth": 220,
+  "opacity": 100,
+  "wallpaper": "none",
+  "wallpaperStrength": 18,
+  "motion": true
+}

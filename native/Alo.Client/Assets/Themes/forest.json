@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "id": "forest",
+  "name": "Forest",
+  "description": "Спокойный лесной зелёный",
+  "mode": "dark",
+  "colors": {
+    "bg": "#202D29",
+    "rail": "#15221C",
+    "side": "#1B2822",
+    "panel": "#35463D",
+    "text": "#EBF7EE",
+    "muted": "#B0C8B9",
+    "accent": "#78D9B3",
+    "green": "#9AE8B1",
+    "red": "#FFA2A0",
+    "purple": "#BDB8FA"
+  },
+  "radius": 12,
+  "spacing": 12,
+  "fontSize": 14,
+  "sidebarWidth": 220,
+  "opacity": 100,
+  "wallpaper": "none",
+  "wallpaperStrength": 18,
+  "motion": true
+}

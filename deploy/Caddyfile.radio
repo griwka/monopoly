@@ -1,5 +1,13 @@
 radio.scanervilok.duckdns.org {
-    reverse_proxy 127.0.0.1:8765
+    handle /downloads/Alo-Setup-*.exe {
+        uri strip_prefix /downloads
+        root * /srv/alo-downloads
+        header Content-Disposition "attachment; filename=Alo-Setup-Offline.exe"
+        file_server
+    }
+    handle {
+        reverse_proxy 127.0.0.1:8765
+    }
 }
 
 https://94.141.103.161:8443 {

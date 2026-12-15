@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "id": "original",
+  "name": "Alo Original",
+  "description": "Персиковый акцент, тёмный графит",
+  "mode": "dark",
+  "colors": {
+    "bg": "#272731",
+    "rail": "#191920",
+    "side": "#22222C",
+    "panel": "#34343F",
+    "text": "#F5F0F6",
+    "muted": "#B6A9BD",
+    "accent": "#FFBF89",
+    "green": "#78D9B3",
+    "red": "#F28B91",
+    "purple": "#B6A0F4"
+  },
+  "radius": 12,
+  "spacing": 12,
+  "fontSize": 14,
+  "sidebarWidth": 220,
+  "opacity": 100,
+  "wallpaper": "none",
+  "wallpaperStrength": 18,
+  "motion": true
+}

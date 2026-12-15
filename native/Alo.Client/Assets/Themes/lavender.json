@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "id": "lavender",
+  "name": "Lavender",
+  "description": "Мягкая сиреневая гамма",
+  "mode": "dark",
+  "colors": {
+    "bg": "#30283C",
+    "rail": "#211A2E",
+    "side": "#292135",
+    "panel": "#493D5B",
+    "text": "#F8EFFC",
+    "muted": "#CBBAD9",
+    "accent": "#B6A0F4",
+    "green": "#93DEC5",
+    "red": "#FFA0B2",
+    "purple": "#DBC2FF"
+  },
+  "radius": 12,
+  "spacing": 12,
+  "fontSize": 14,
+  "sidebarWidth": 220,
+  "opacity": 100,
+  "wallpaper": "none",
+  "wallpaperStrength": 18,
+  "motion": true
+}

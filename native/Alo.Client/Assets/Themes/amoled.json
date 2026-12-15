@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "id": "amoled",
+  "name": "AMOLED",
+  "description": "Чёрный фон, минимум отвлечений",
+  "mode": "dark",
+  "colors": {
+    "bg": "#080808",
+    "rail": "#000000",
+    "side": "#141414",
+    "panel": "#242424",
+    "text": "#F7F7F7",
+    "muted": "#B8B8B8",
+    "accent": "#FFBF89",
+    "green": "#81DAB2",
+    "red": "#FF9B9B",
+    "purple": "#C3A8FF"
+  },
+  "radius": 12,
+  "spacing": 12,
+  "fontSize": 14,
+  "sidebarWidth": 220,
+  "opacity": 100,
+  "wallpaper": "none",
+  "wallpaperStrength": 18,
+  "motion": true
+}

@@ -1,0 +1,6 @@
+Alo.Client/MainWindow.xaml: XML OK; 49 обработчиков найдены
+Alo.Client/App.xaml: XML OK; 0 обработчиков найдены
+Alo.Client/Controls/ParticipantRow.xaml: XML OK; 1 обработчиков найдены
+Alo.Client/Controls/SourcePicker.xaml: XML OK; 5 обработчиков найдены
+Ресурсы, указанные статическими URI в XAML, существуют.
+Проверка не является сборкой WinUI.

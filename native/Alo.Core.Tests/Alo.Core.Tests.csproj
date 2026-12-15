@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
+  <ItemGroup><Compile Include="..\Alo.Client\Models\SettingsState.cs" Link="SettingsState.cs"/><Compile Include="..\Alo.Client\Models\Participant.cs" Link="Participant.cs"/><Compile Include="..\Alo.Client\Models\SocialState.cs" Link="SocialState.cs"/><Compile Include="..\Alo.Client\Services\Commands.cs" Link="Commands.cs"/></ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\Alo.Client\Models\AppSnapshot.cs" Link="AppSnapshot.cs" />
+    <Compile Include="..\Alo.Client\Services\BackendContracts.cs" Link="BackendContracts.cs" />
+    <Compile Include="..\Alo.Client\Services\DemoBackend.cs" Link="DemoBackend.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../Alo.Client/Models/PollScope.cs;../Alo.Client/Models/PollResult.cs" />
+    <Compile Include="../Alo.Client/Services/AloApi.cs;../Alo.Client/Services/ApiProjection.cs;../Alo.Client/Services/OnlineBackend.cs;../Alo.Client/Services/SessionCoordinator.cs;../Alo.Client/Services/SessionGate.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../Alo.Client/Services/SessionCoordinator.Authorization.cs;../Alo.Client/Services/AuthPolicy.cs;../Alo.Client/Services/CredentialStore.cs;../Alo.Client/Services/LaunchPolicy.cs;../Alo.Client/Services/AuthorizationSession.cs" />
+  </ItemGroup>
+  <ItemGroup><Compile Include="../Alo.Client/Models/SocialModels.cs;../Alo.Client/Services/OnlineBackend.Social.cs;../Alo.Client/Services/ApiProjection.Additions.cs;../Alo.Client/Services/SocialSoundCursor.cs;../Alo.Client/Services/UiGuard.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../Alo.Client/Services/Files/*.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../Alo.Client/Services/OnlineBackend.Voice.cs;../Alo.Client/Services/VoiceContracts.cs;../Alo.Client/Services/SessionCoordinator.Voice.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../Alo.Client/Controls/VoiceRowVisual.cs;../Alo.Client/Controls/VoiceRowsProjection.cs;../Alo.Client/Controls/VoiceSoundEdges.cs;../Alo.Client/Controls/LatestSnapshotPump.cs;../Alo.Client/Controls/VoiceUiIntent.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../Alo.Client/Services/SessionCoordinator.Streaming.cs;../Alo.Client/Services/Streaming/StreamContracts.cs;../Alo.Client/Services/Streaming/StreamPolicy.cs;../Alo.Client/Services/Streaming/StreamMedia.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../Alo.Client/Models/ProfileContracts.cs;../Alo.Client/Services/SettingsDraftMerge.cs;../Alo.Client/Services/SessionCoordinator.Preferences.cs" /></ItemGroup>
+</Project>
+
+

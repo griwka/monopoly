@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "id": "ember",
+  "name": "Ember",
+  "description": "Терракота и медь",
+  "mode": "dark",
+  "colors": {
+    "bg": "#302323",
+    "rail": "#1F1519",
+    "side": "#291D20",
+    "panel": "#453135",
+    "text": "#FFEDE4",
+    "muted": "#D5B8B3",
+    "accent": "#FFA078",
+    "green": "#8CDDB0",
+    "red": "#FF8E99",
+    "purple": "#DDB5EE"
+  },
+  "radius": 12,
+  "spacing": 12,
+  "fontSize": 14,
+  "sidebarWidth": 220,
+  "opacity": 100,
+  "wallpaper": "none",
+  "wallpaperStrength": 18,
+  "motion": true
+}

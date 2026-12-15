@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "id": "rose",
+  "name": "Rosewood",
+  "description": "Пыльная роза и бордо",
+  "mode": "dark",
+  "colors": {
+    "bg": "#31252F",
+    "rail": "#211922",
+    "side": "#2B202A",
+    "panel": "#493747",
+    "text": "#FFEAF4",
+    "muted": "#D9B8CD",
+    "accent": "#FFA9C6",
+    "green": "#91DEB7",
+    "red": "#FFA2A2",
+    "purple": "#C9B0FF"
+  },
+  "radius": 12,
+  "spacing": 12,
+  "fontSize": 14,
+  "sidebarWidth": 220,
+  "opacity": 100,
+  "wallpaper": "none",
+  "wallpaperStrength": 18,
+  "motion": true
+}
